@@ -19,9 +19,7 @@ class User extends Authenticatable
      * @var list<string>
      */
     protected $fillable = [
-        'name',
-        'email',
-        'password',
+        'name', 'email', 'password', 'role', 'station_id', 'contact_number', 'is_active',
     ];
 
     /**
@@ -46,4 +44,7 @@ class User extends Authenticatable
             'password' => 'hashed',
         ];
     }
+    public function station() {
+    return $this->belongsTo(Station::class);
+}
 }
