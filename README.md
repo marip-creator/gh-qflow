@@ -30,9 +30,46 @@ Before setting up the project, make sure you have the following installed on you
 
 ---
 
+## 🚨 READ THIS FIRST — GitHub Rules for Beginners
+
+Our team is new to Git and GitHub. **Read this entire section before doing anything.** It will save you from breaking the repo.
+
+### The Three Golden Rules
+
+1. **Never commit directly to `main` or `develop`.** Always work on your own branch(See Google Docs\Part 1 Tasks).
+2. **Pull `develop` before you start working**. This gets everyone else's changes.
+3. **One branch per task.** Delete your branch after it's merged.
+
+### What Is a Branch?
+
+A branch is a **safe copy of the project** where you can work without affecting anyone else.
+
+- `main` — Final, demo-ready code only. **Protected — do not touch.**
+- `develop` — Where everyone's work gets combined. **Protected — do not push directly.**
+- `feature/your-name` — Your personal workspace. **This is where you work.**
+
+Think of it like Google Docs: `develop` is the shared document, and your feature branch is a "suggesting mode" version where only you can edit until you're ready to propose changes.
+
+### What Is a Pull Request (PR)?
+
+When you finish your branch, you don't just push it — you **ask permission** to add your work into `develop`. That's called a **Pull Request**.
+
+- You open the PR on GitHub
+- Member 1 (or anyone assigned) reviews your code
+- If it looks good → it gets merged into `develop`
+- If something's wrong → reviewer leaves comments, you fix, and re-submit
+
+**No code reaches `develop` without a PR.** This is how we keep the project from breaking.
+
+---
+
 ## First-Time Setup (For New Collaborators)
 
+Follow these steps **exactly** in order. Don't skip any.
+
 ### 1. Clone the Repository
+
+Open your terminal (VS Code → Terminal → New Terminal) and run:
 
 ```bash
 git clone -b develop <YOUR_GITHUB_REPO_URL>
