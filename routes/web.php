@@ -37,3 +37,5 @@ Route::middleware(['auth', 'role:cashier,admin'])->group(function () {
 Route::middleware(['auth', 'role:admin'])->prefix('admin')->group(function () {
     Route::get('/', [AdminController::class, 'index'])->name('admin.dashboard');
 });
+Route::redirect('/', '/login');
+
