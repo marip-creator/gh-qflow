@@ -74,3 +74,5 @@ Open your terminal (VS Code → Terminal → New Terminal) and run:
 ```bash
 git clone -b develop <YOUR_GITHUB_REPO_URL>
 cd qflow
+
+## SEE "GOOGLE DOCS - SETUP" for more info.
