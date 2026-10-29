@@ -9,31 +9,25 @@
 
     {{-- Fonts --}}
     <link rel="preconnect" href="https://fonts.bunny.net">
-    <link
-        href="https://fonts.bunny.net/css?family=figtree:400,500,600,700&display=swap"
-        rel="stylesheet"
-    />
+    <link href="https://fonts.bunny.net/css?family=figtree:400,500,600,700&display=swap" rel="stylesheet" />
 
     {{-- Scripts and Styles --}}
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 
-<body class="font-sans antialiased text-slate-900">
-    <div class="flex min-h-screen flex-col items-center justify-center bg-slate-100 px-4 py-10 sm:px-6">
-
-
-        {{-- Authentication Content --}}
-        <main class="w-full sm:max-w-md">
-            <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white p-6 shadow-xl shadow-slate-200/50 sm:p-8">
-                {{ $slot }}
-            </div>
+<body class="font-sans antialiased text-slate-900 bg-slate-100 min-h-screen flex flex-col justify-between selection:bg-blue-600 selection:text-white">
+    
+    <div class="flex-1 flex flex-col items-center justify-center px-4 py-8 sm:px-6 lg:px-8">
+        {{-- Responsive container: compact on mobile, wider and more spacious on desktop --}}
+        <main class="w-full max-w-md sm:max-w-lg md:max-w-xl transition-all duration-300">
+            {{ $slot }}
         </main>
-
-        {{-- Footer --}}
-        <footer class="mt-6 text-center text-xs text-slate-500">
-            &copy; {{ date('Y') }} QFlow. All rights reserved.
-        </footer>
-
     </div>
+
+    {{-- Footer --}}
+    <footer class="py-4 text-center text-xs text-slate-500">
+        &copy; {{ date('Y') }} QFlow. All rights reserved.
+    </footer>
+
 </body>
 </html>
