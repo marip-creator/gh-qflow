@@ -8,6 +8,17 @@ use App\Http\Controllers\ProfileController;
 // Breeze handles login, register, logout, etc.
 require __DIR__.'/auth.php';
 
+// Smart "home" redirect — sends each user to their correct dashboard
+Route::middleware('auth')->get('/home', function () {
+    return redirect(match (auth()->user()->role) {
+        'admin'      => '/admin',
+        'records'    => '/dashboard/records',
+        'accounting' => '/dashboard/accounting',
+        'cashier'    => '/dashboard/cashier',
+        default      => '/dashboard',  // students
+    });
+})->name('home');
+
 // Breeze Profile Routes (needed for the navigation dropdown)
 Route::middleware('auth')->group(function () {
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
@@ -37,5 +48,9 @@ Route::middleware(['auth', 'role:cashier,admin'])->group(function () {
 Route::middleware(['auth', 'role:admin'])->prefix('admin')->group(function () {
     Route::get('/', [AdminController::class, 'index'])->name('admin.dashboard');
 });
-Route::redirect('/', '/login');
+Route::get('/', function () {
+    return auth()->check()
+        ? redirect()->route('home')
+        : redirect()->route('login');
+});
 

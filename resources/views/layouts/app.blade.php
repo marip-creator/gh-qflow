@@ -26,7 +26,7 @@
             <div class="mx-auto flex h-20 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
 
                 {{-- QFlow Logo and Brand --}}
-                <a href="{{ url('/dashboard') }}"
+                <a href="{{ route('home') }}"
                    class="flex items-center gap-3">
 
                     <img

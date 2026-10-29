@@ -21,6 +21,19 @@ class ProfileTest extends TestCase
         $response->assertOk();
     }
 
+    public function test_admin_profile_logo_returns_to_the_admin_dashboard(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+
+        $this->actingAs($admin)
+            ->get('/profile')
+            ->assertOk()
+            ->assertSee('href="' . route('home') . '"', false);
+
+        $this->get(route('home', absolute: false))
+            ->assertRedirect('/admin');
+    }
+
     public function test_profile_information_can_be_updated(): void
     {
         $user = User::factory()->create();
