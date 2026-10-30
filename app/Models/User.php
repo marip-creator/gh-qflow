@@ -45,6 +45,14 @@ class User extends Authenticatable
         ];
     }
     public function station() {
-    return $this->belongsTo(Station::class);
-}
+        return $this->belongsTo(Station::class);
+    }
+
+    public function tickets(){
+        return $this->hasMany(Ticket::class);
+    }
+
+    public function ticketLogs(){
+        return $this->hasMany(TicketLog::class, 'staff_id');
+    }
 }
