@@ -36,7 +36,7 @@ Our team is new to Git and GitHub. **Read this entire section before doing anyth
 
 ### The Three Golden Rules
 
-1. **Never commit directly to `main` or `develop`.** Always work on your own branch(SEE Google Docs\Part 1 Tasks).
+1. **Never commit directly to `main` or `develop`.** Always work on your own branch(See Google Docs\Part 1 Tasks).
 2. **Pull `develop` before you start working**. This gets everyone else's changes.
 3. **One branch per task.** Delete your branch after it's merged.
 
@@ -74,5 +74,3 @@ Open your terminal (VS Code → Terminal → New Terminal) and run:
 ```bash
 git clone -b develop <YOUR_GITHUB_REPO_URL>
 cd qflow
-
-## SEE "GOOGLE DOCS - SETUP" for more info.
