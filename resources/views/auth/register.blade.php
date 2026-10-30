@@ -1,12 +1,26 @@
 <x-guest-layout>
     <div class="w-full">
+
+        {{-- Back to home link --}}
+        <div class="mb-4">
+            <a href="{{ url('/') }}"
+               class="inline-flex items-center gap-1.5 text-xs sm:text-sm font-medium text-slate-500 hover:text-blue-600 transition-colors">
+                <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
+                </svg>
+                Back to home
+            </a>
+        </div>
+
         {{-- QFlow Branding --}}
         <div class="mb-6 sm:mb-8 flex flex-col items-center text-center">
-            <img
-                src="{{ asset('images/qflow-logo.png') }}"
-                alt="QFlow Logo"
-                class="mx-auto mb-3 block h-16 w-16 sm:h-20 sm:w-20 object-contain drop-shadow-sm"
-            >
+            <a href="{{ url('/') }}" class="inline-block" aria-label="Go to QFlow home">
+                <img
+                    src="{{ asset('images/qflow-logo.png') }}"
+                    alt="QFlow Logo"
+                    class="mx-auto mb-3 block h-16 w-16 sm:h-20 sm:w-20 object-contain drop-shadow-sm"
+                >
+            </a>
 
             <p class="text-xs sm:text-sm font-medium text-slate-600">
                 Queue Management &amp; Records System
