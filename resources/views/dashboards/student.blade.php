@@ -4,7 +4,7 @@
         <div class="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
             <div>
                 <h2 class="text-2xl font-bold tracking-tight text-slate-900">
-                    Student Dashboard
+                    {{ ucfirst(Auth::user()->role) }} Dashboard
                 </h2>
 
                 <p class="mt-1 text-sm text-slate-500">
@@ -13,7 +13,7 @@
             </div>
 
             <span class="mt-2 inline-flex w-fit items-center rounded-full bg-blue-100 px-3 py-1 text-xs font-semibold text-blue-700 sm:mt-0">
-                Student Account
+                {{ ucfirst(Auth::user()->role) }} Account
             </span>
         </div>
     </x-slot>
@@ -34,7 +34,7 @@
                     </h1>
 
                     <p class="mt-4 max-w-xl text-sm leading-6 text-blue-50 sm:text-base">
-                        Welcome to your student dashboard. You can use QFlow
+                        Welcome to your {{ Auth::user()->role }} dashboard. You can use QFlow
                         to submit service requests and keep track of your
                         inquiries in one convenient place.
                     </p>

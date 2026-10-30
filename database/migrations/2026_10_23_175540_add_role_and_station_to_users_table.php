@@ -12,7 +12,10 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('users', function (Blueprint $table) {
-            $table->enum('role', ['student', 'records', 'accounting', 'cashier', 'admin'])
+            $table->enum('role', [
+                            'student', 'parent', 'alumni', 'teacher',
+                            'records', 'accounting', 'cashier', 'admin'
+                        ])
                 ->default('student')
                 ->after('email');
             $table->foreignId('station_id')->nullable()->after('role')

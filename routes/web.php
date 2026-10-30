@@ -15,7 +15,8 @@ Route::middleware('auth')->get('/home', function () {
         'records'    => '/dashboard/records',
         'accounting' => '/dashboard/accounting',
         'cashier'    => '/dashboard/cashier',
-        default      => '/dashboard',  // students
+        'student', 'parent', 'alumni', 'teacher' => '/dashboard',
+        default      => '/dashboard',
     });
 })->name('home');
 
@@ -26,8 +27,8 @@ Route::middleware('auth')->group(function () {
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
 });
 
-// 1. Student Dashboard (Only students can access)
-Route::middleware(['auth', 'role:student'])->group(function () {
+// 1. End Users Dashboard (Only they can access)
+Route::middleware(['auth', 'role:student,parent,alumni,teacher'])->group(function () {
     Route::get('/dashboard', [DashboardController::class, 'student'])->name('dashboard');
 });
 
