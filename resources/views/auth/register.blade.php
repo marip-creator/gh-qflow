@@ -95,6 +95,40 @@
                     />
                 </div>
 
+                {{-- User Role --}}
+                <div class="mt-4">
+                    <x-input-label
+                        for="role"
+                        :value="__('I am a...')"
+                        class="font-medium text-slate-700 text-xs sm:text-sm"
+                    />
+
+                    <select
+                        id="role"
+                        name="role"
+                        required
+                        class="mt-1.5 block w-full rounded-lg border-slate-300 px-4 py-2.5 sm:py-3 text-sm shadow-sm focus:border-blue-500 focus:ring-blue-500"
+                    >
+                        <option value="student" {{ old('role') == 'student' ? 'selected' : '' }}>
+                            Student
+                        </option>
+                        <option value="parent" {{ old('role') == 'parent' ? 'selected' : '' }}>
+                            Parent / Guardian
+                        </option>
+                        <option value="alumni" {{ old('role') == 'alumni' ? 'selected' : '' }}>
+                            Alumni
+                        </option>
+                        <option value="teacher" {{ old('role') == 'teacher' ? 'selected' : '' }}>
+                            Teacher / Faculty
+                        </option>
+                    </select>
+
+                    <x-input-error
+                        :messages="$errors->get('role')"
+                        class="mt-1.5 text-xs"
+                    />
+                </div>
+
                 {{-- Email Address --}}
                 <div class="mt-4">
                     <x-input-label

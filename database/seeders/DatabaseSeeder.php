@@ -59,5 +59,38 @@ class DatabaseSeeder extends Seeder
             'station_id' => 3,
             'is_active' => true,
         ]);
+
+        // Beneficiary test users
+        User::create([
+            'name' => 'Student Test',
+            'email' => 'student@qflow.test',
+            'password' => Hash::make('student123'),
+            'role' => 'student',
+            'is_active' => true,
+        ]);
+
+        User::create([
+            'name' => 'Parent Test',
+            'email' => 'parent@qflow.test',
+            'password' => Hash::make('parent123'),
+            'role' => 'parent',
+            'is_active' => true,
+        ]);
+
+        User::create([
+            'name' => 'Alumni Test',
+            'email' => 'alumni@qflow.test',
+            'password' => Hash::make('alumni123'),
+            'role' => 'alumni',
+            'is_active' => true,
+        ]);
+
+        User::create([
+            'name' => 'Teacher Test',
+            'email' => 'teacher@qflow.test',
+            'password' => Hash::make('teacher123'),
+            'role' => 'teacher',
+            'is_active' => true,
+        ]);
     }
 }
