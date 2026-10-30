@@ -4,6 +4,7 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\Admin\AdminController;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\TicketController;
 
 // Breeze handles login, register, logout, etc.
 require __DIR__.'/auth.php';
@@ -48,6 +49,20 @@ Route::middleware(['auth', 'role:cashier,admin'])->group(function () {
 // 3. Admin Dashboard (Only admin can access)
 Route::middleware(['auth', 'role:admin'])->prefix('admin')->group(function () {
     Route::get('/', [AdminController::class, 'index'])->name('admin.dashboard');
+});
+
+// Student ticket routes
+Route::middleware(['auth', 'role:student,parent,alumni,teacher'])->group(function () {
+    Route::get('/tickets/create', [App\Http\Controllers\TicketController::class, 'create'])
+        ->name('tickets.create');
+    Route::post('/tickets', [App\Http\Controllers\TicketController::class, 'store'])
+        ->name('tickets.store');
+});
+
+// Ticket status (owner or any staff)
+Route::middleware('auth')->group(function () {
+    Route::get('/status/{ticket_number}', [App\Http\Controllers\TicketController::class, 'show'])
+        ->name('tickets.show');
 });
 
 Route::get('/', function () {
