@@ -48,9 +48,10 @@ Route::middleware(['auth', 'role:cashier,admin'])->group(function () {
 Route::middleware(['auth', 'role:admin'])->prefix('admin')->group(function () {
     Route::get('/', [AdminController::class, 'index'])->name('admin.dashboard');
 });
+
 Route::get('/', function () {
     return auth()->check()
         ? redirect()->route('home')
-        : redirect()->route('login');
-});
+        : view('landing');   //shows landing page to guests
+})->name('landing');
 
