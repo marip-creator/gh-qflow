@@ -1,4 +1,5 @@
 <x-app-layout>
+    <x-slot name="title">{{ ucfirst(Auth::user()->role) }} Dashboard — QFlow</x-slot>
     {{-- Dashboard Header --}}
     <x-slot name="header">
         <div class="flex flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
@@ -39,10 +40,9 @@
                         inquiries in one convenient place.
                     </p>
 
-                    {{-- File Ticket Placeholder Button --}}
-                    <button
-                        type="button"
-                        onclick="alert('Ticket submission will be available soon!')"
+                    {{-- File Ticket Button --}}
+                    <a
+                        href="{{ route('tickets.create') }}"
                         class="mt-7 inline-flex items-center justify-center gap-2 rounded-lg bg-white px-5 py-3 text-sm font-bold text-blue-700 shadow-md transition hover:bg-blue-50 focus:outline-none focus:ring-2 focus:ring-white focus:ring-offset-2 focus:ring-offset-blue-600"
                     >
                         <svg
@@ -61,7 +61,7 @@
                         </svg>
 
                         File Ticket
-                    </button>
+                    </a>
                 </div>
 
                 {{-- Decorative Background --}}
@@ -131,21 +131,12 @@
                             </h3>
 
                             <p class="mt-1 text-sm text-slate-500">
-                                Ticket tracking will be available soon.
+                                File a ticket to start tracking.
                             </p>
                         </div>
                     </div>
                 </div>
 
-            </div>
-
-            {{-- Notice --}}
-            <div class="rounded-xl border border-blue-200 bg-blue-50 p-4">
-                <p class="text-sm leading-6 text-blue-800">
-                    <strong>Note:</strong> Ticket filing and tracking are
-                    currently placeholders. Ticket submission functionality
-                    will be added in a future update.
-                </p>
             </div>
 
         </div>
