@@ -51,18 +51,15 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->group(function () {
     Route::get('/', [AdminController::class, 'index'])->name('admin.dashboard');
 });
 
-// Student ticket routes
+// Student ticket routes (all 4 beneficiary roles)
 Route::middleware(['auth', 'role:student,parent,alumni,teacher'])->group(function () {
-    Route::get('/tickets/create', [App\Http\Controllers\TicketController::class, 'create'])
-        ->name('tickets.create');
-    Route::post('/tickets', [App\Http\Controllers\TicketController::class, 'store'])
-        ->name('tickets.store');
+    Route::get('/tickets/create', [TicketController::class, 'create'])->name('tickets.create');
+    Route::post('/tickets', [TicketController::class, 'store'])->name('tickets.store');
 });
 
-// Ticket status (owner or any staff)
+// Ticket status (owner or staff)
 Route::middleware('auth')->group(function () {
-    Route::get('/status/{ticket_number}', [App\Http\Controllers\TicketController::class, 'show'])
-        ->name('tickets.show');
+    Route::get('/status/{ticket_number}', [TicketController::class, 'show'])->name('tickets.show');
 });
 
 Route::get('/', function () {

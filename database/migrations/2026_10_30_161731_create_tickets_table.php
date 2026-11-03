@@ -15,12 +15,13 @@ return new class extends Migration
             $table->string('purpose', 100);
             $table->enum('status', [
                 'pending',
-                'waiting_records', 'at_records',
-                'waiting_accounting', 'at_accounting',
-                'waiting_cashier', 'at_cashier',
-                'waiting_release', 'at_release',
+                'waiting_records_intake', 'at_records_intake',
+                'waiting_accounting',     'at_accounting',
+                'waiting_cashier',        'at_cashier',
+                'waiting_release',        'at_release',
                 'completed', 'cancelled',
-            ])->default('waiting_records');
+            ])->default('waiting_records_intake');
+            $table->unsignedInteger('window_id')->nullable();
             $table->decimal('amount_due', 8, 2)->nullable();
             $table->enum('payment_method', ['cash', 'online', 'waived'])->nullable();
             $table->enum('payment_status', ['unpaid', 'paid'])->default('unpaid');

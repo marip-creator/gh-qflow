@@ -14,6 +14,7 @@ class Ticket extends Model
         'user_id',
         'purpose',
         'status',
+        'window_id',
         'amount_due',
         'payment_method',
         'payment_status',
@@ -39,14 +40,10 @@ class Ticket extends Model
         return $this->hasOne(TicketLog::class)->latestOfMany();
     }
 
-    /**
-     * Station ID this ticket is currently tied to, based on its status.
-     * Records = 1, Accounting = 2, Cashier = 3 (matches the seeder order).
-     */
     public function currentStationId(): ?int
     {
         return match ($this->status) {
-            'waiting_records', 'at_records',
+            'waiting_records_intake', 'at_records_intake',
             'waiting_release', 'at_release' => 1,
             'waiting_accounting', 'at_accounting' => 2,
             'waiting_cashier', 'at_cashier' => 3,
