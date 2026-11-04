@@ -5,6 +5,10 @@ use App\Http\Controllers\Admin\AdminController;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\TicketController;
+use App\Http\Controllers\RecordsController;
+use App\Http\Controllers\AccountingController;
+use App\Http\Controllers\CashierController;
+use App\Http\Controllers\Api\NowServingController;
 
 // Breeze handles login, register, logout, etc.
 require __DIR__.'/auth.php';
@@ -62,6 +66,36 @@ Route::middleware('auth')->group(function () {
     Route::get('/status/{ticket_number}', [TicketController::class, 'show'])->name('tickets.show');
     Route::get('/status/{ticket_number}', [TicketController::class, 'show'])->name('tickets.status');
 });
+
+// Staff Dashboards
+Route::middleware(['auth', 'role:records,admin'])->prefix('dashboard/records')->group(function () {
+    Route::get('/', [RecordsController::class, 'index'])->name('records.dashboard');
+    Route::post('/call-intake', [RecordsController::class, 'callNextIntake'])->name('records.callIntake');
+    Route::post('/call-release', [RecordsController::class, 'callNextRelease'])->name('records.callRelease');
+    Route::post('/{ticket}/fee', [RecordsController::class, 'enterFee'])->name('records.enterFee');
+    Route::post('/{ticket}/forward', [RecordsController::class, 'forwardToAccounting'])->name('records.forward');
+    Route::post('/{ticket}/cancel', [RecordsController::class, 'cancelTicket'])->name('records.cancel');
+    Route::post('/{ticket}/complete', [RecordsController::class, 'markReleased'])->name('records.complete');
+});
+
+Route::middleware(['auth', 'role:accounting,admin'])->prefix('dashboard/accounting')->group(function () {
+    Route::get('/', [AccountingController::class, 'index'])->name('accounting.dashboard');
+    Route::post('/call', [AccountingController::class, 'callNext'])->name('accounting.call');
+    Route::post('/{ticket}/forward', [AccountingController::class, 'signAndForward'])->name('accounting.forward');
+    Route::post('/{ticket}/return', [AccountingController::class, 'returnToRecords'])->name('accounting.return');
+});
+
+Route::middleware(['auth', 'role:cashier,admin'])->prefix('dashboard/cashier')->group(function () {
+    Route::get('/', [CashierController::class, 'index'])->name('cashier.dashboard');
+    Route::post('/call', [CashierController::class, 'callNext'])->name('cashier.call');
+    Route::post('/{ticket}/cash', [CashierController::class, 'markPaidCash'])->name('cashier.cash');
+    Route::post('/{ticket}/online', [CashierController::class, 'markPaidOnline'])->name('cashier.online');
+    Route::post('/{ticket}/waived', [CashierController::class, 'markWaived'])->name('cashier.waived');
+    Route::post('/{ticket}/return', [CashierController::class, 'returnToAccounting'])->name('cashier.return');
+});
+
+// Public API for Display
+Route::get('/api/now-serving', [NowServingController::class, 'index'])->name('api.now-serving');
 
 Route::get('/', function () {
     return auth()->check()

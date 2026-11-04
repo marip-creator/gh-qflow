@@ -166,7 +166,7 @@
                             <div class="rounded-xl border border-slate-200 bg-slate-50/50 p-5 flex flex-col justify-between gap-4 hover:shadow-md transition">
                                 <div>
                                     <div class="flex items-center justify-between gap-2 mb-2">
-                                        <span class="font-mono text-lg font-bold text-blue-900">{{ $ticket->ticket_number }}</span>
+                                        <span class="font-mono text-lg font-bold text-blue-900">{{ $ticket->display_number }}</span>
                                         <span class="inline-flex px-2.5 py-0.5 rounded-full text-xs font-semibold uppercase 
                                             {{ $ticket->status === 'completed' ? 'bg-emerald-100 text-emerald-800' : 'bg-blue-100 text-blue-800' }}">
                                             {{ str_replace('_', ' ', $ticket->status) }}
