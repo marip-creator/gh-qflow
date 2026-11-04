@@ -19,7 +19,7 @@ class TicketController extends Controller
         return view('tickets.create');
     }
 
-    public function store(Request $request): RedirectResponse
+    public function store(Request $request)
     {
         $request->validate([
             'purpose' => ['required', 'string', TicketPurpose::validationRule()],
@@ -32,9 +32,8 @@ class TicketController extends Controller
             $request->notes
         );
 
-        return redirect()
-            ->route('tickets.show', $ticket->ticket_number)
-            ->with('created', true);
+        // Return your custom created.blade.php view directly
+        return view('tickets.created', compact('ticket'));
     }
 
     public function show(string $ticket_number): View

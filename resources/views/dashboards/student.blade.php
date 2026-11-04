@@ -73,7 +73,7 @@
             <div class="grid grid-cols-1 gap-6 md:grid-cols-2">
 
                 {{-- Account Information --}}
-                <div class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+                <div class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm flex flex-col justify-between">
                     <div class="flex items-center gap-4">
                         <div class="flex h-12 w-12 items-center justify-center rounded-xl bg-blue-100 text-blue-700">
                             <svg
@@ -105,8 +105,8 @@
                     </div>
                 </div>
 
-                {{-- Ticket Information --}}
-                <div class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+                {{-- Quick Stats / Summary --}}
+                <div class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm flex flex-col justify-between">
                     <div class="flex items-center gap-4">
                         <div class="flex h-12 w-12 items-center justify-center rounded-xl bg-amber-100 text-amber-700">
                             <svg
@@ -127,16 +127,71 @@
 
                         <div>
                             <h3 class="font-semibold text-slate-900">
-                                My Tickets
+                                Ticket Activity
                             </h3>
 
                             <p class="mt-1 text-sm text-slate-500">
-                                File a ticket to start tracking.
+                                You have {{ Auth::user()->tickets->count() }} total ticket(s) recorded in the system.
                             </p>
                         </div>
                     </div>
                 </div>
 
+            </div>
+
+            {{-- "My Tickets" List Section --}}
+            <div class="rounded-2xl border border-slate-200 bg-white p-6 sm:p-8 shadow-sm">
+                <div class="flex items-center justify-between pb-4 mb-6 border-b border-slate-100">
+                    <div>
+                        <h3 class="text-lg font-bold text-slate-900">My Tickets</h3>
+                        <p class="text-xs text-slate-500">Review your active and past queue tickets below.</p>
+                    </div>
+                    <a href="{{ route('tickets.create') }}" class="text-xs font-bold text-blue-600 hover:text-blue-800 transition">
+                        + File New Ticket
+                    </a>
+                </div>
+
+                @php $myTickets = Auth::user()->tickets()->latest()->get(); @endphp
+
+                @if($myTickets->isEmpty())
+                    <div class="text-center py-10">
+                        <p class="text-sm text-slate-400 italic">You haven't filed any tickets yet.</p>
+                        <a href="{{ route('tickets.create') }}" class="mt-3 inline-block rounded-lg bg-blue-600 px-4 py-2 text-xs font-semibold text-white shadow hover:bg-blue-700 transition">
+                            File Your First Ticket
+                        </a>
+                    </div>
+                @else
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                        @foreach($myTickets as $ticket)
+                            <div class="rounded-xl border border-slate-200 bg-slate-50/50 p-5 flex flex-col justify-between gap-4 hover:shadow-md transition">
+                                <div>
+                                    <div class="flex items-center justify-between gap-2 mb-2">
+                                        <span class="font-mono text-lg font-bold text-blue-900">{{ $ticket->ticket_number }}</span>
+                                        <span class="inline-flex px-2.5 py-0.5 rounded-full text-xs font-semibold uppercase 
+                                            {{ $ticket->status === 'completed' ? 'bg-emerald-100 text-emerald-800' : 'bg-blue-100 text-blue-800' }}">
+                                            {{ str_replace('_', ' ', $ticket->status) }}
+                                        </span>
+                                    </div>
+                                    <p class="text-xs text-slate-600 font-medium"><strong class="text-slate-700">Purpose:</strong> {{ $ticket->purpose }}</p>
+                                    <p class="text-xs text-slate-500 mt-1">Filed: {{ $ticket->created_at->format('M d, Y • h:i A') }}</p>
+                                </div>
+
+                                <div class="pt-3 border-t border-slate-200/60 flex items-center justify-between">
+                                    <span class="text-xs text-slate-500">
+                                        @if($ticket->amount_due > 0)
+                                            Fee: ₱{{ number_format($ticket->amount_due, 2) }}
+                                        @else
+                                            No fee required
+                                        @endif
+                                    </span>
+                                    <a href="{{ route('tickets.status', $ticket->ticket_number) }}" class="inline-flex items-center justify-center rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white shadow hover:bg-blue-700 transition">
+                                        Track Status &rarr;
+                                    </a>
+                                </div>
+                            </div>
+                        @endforeach
+                    </div>
+                @endif
             </div>
 
         </div>

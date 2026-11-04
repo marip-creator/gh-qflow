@@ -60,6 +60,7 @@ Route::middleware(['auth', 'role:student,parent,alumni,teacher'])->group(functio
 // Ticket status (owner or staff)
 Route::middleware('auth')->group(function () {
     Route::get('/status/{ticket_number}', [TicketController::class, 'show'])->name('tickets.show');
+    Route::get('/status/{ticket_number}', [TicketController::class, 'show'])->name('tickets.status');
 });
 
 Route::get('/', function () {
