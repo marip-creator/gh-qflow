@@ -65,4 +65,11 @@ class Ticket extends Model
     {
         return in_array($this->status, ['completed', 'cancelled']);
     }
+
+    public function getDisplayNumberAttribute(): string
+    {
+        // Split by '-' and get the last part
+        $parts = explode('-', $this->ticket_number);
+        return 'A-' . end($parts);
+    }
 }

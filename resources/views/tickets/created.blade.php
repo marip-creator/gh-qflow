@@ -27,7 +27,7 @@
                 {{-- Large Ticket Number Display --}}
                 <div class="my-6 py-6 bg-slate-50 rounded-2xl border border-slate-100">
                     <span class="font-mono text-5xl sm:text-6xl font-black text-blue-600 tracking-tight">
-                        {{ $ticket->ticket_number }}
+                        {{ $ticket->display_number }}
                     </span>
                     <div class="mt-3 inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-blue-100 text-blue-700 uppercase tracking-wider">
                         {{ $ticket->purpose }}

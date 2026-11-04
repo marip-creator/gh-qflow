@@ -2,7 +2,7 @@
     <x-slot name="header">
         <div class="flex flex-col gap-1">
             <h2 class="text-2xl font-bold tracking-tight text-slate-900">
-                Ticket Status: <span class="font-mono text-blue-600">{{ $ticket->ticket_number }}</span>
+                Ticket Status: <span class="font-mono text-blue-600">{{ $ticket->display_number }}</span>
             </h2>
             <p class="text-sm text-slate-500">
                 Track your real-time queue progress and station routing.

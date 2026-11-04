@@ -30,6 +30,7 @@ class TicketService
     {
         return DB::transaction(function () {
             $today = now()->toDateString();
+            $datePrefix = now()->format('ymd');  // e.g. "261104"
 
             $sequence = QueueSequence::whereNull('station_id')
                 ->where('date', $today)
@@ -46,7 +47,7 @@ class TicketService
 
             $sequence->increment('last_number');
 
-            return 'A-' . str_pad((string) $sequence->last_number, 3, '0', STR_PAD_LEFT);
+            return 'A-' . $datePrefix . '-' . str_pad((string) $sequence->last_number, 3, '0', STR_PAD_LEFT);
         });
     }
 
