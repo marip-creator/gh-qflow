@@ -31,27 +31,35 @@
 
         <!-- Currently Serving -->
         <div class="bg-white p-6 rounded-lg shadow border-2 border-blue-500">
-            <h3 class="text-lg font-bold mb-4">Currently Serving (Intake)</h3>
-            @php $serving = \App\Models\Ticket::where('status', 'at_records_intake')->first(); @endphp
-            @if($serving)
-                <div class="text-2xl font-mono mb-4">{{ $serving->display_number }}</div>
-                <form action="{{ route('records.enterFee', $serving) }}" method="POST" class="flex gap-2 mb-4">
-                    @csrf
-                    <input type="number" name="amount" placeholder="Fee" class="border p-2 rounded" value="{{ $serving->amount_due }}">
-                    <button type="submit" class="bg-gray-800 text-white px-4 py-2 rounded">Save Fee</button>
-                </form>
-                <div class="flex gap-2">
-                    <form action="{{ route('records.forward', $serving) }}" method="POST">
-                        @csrf <button type="submit" class="bg-green-600 text-white px-4 py-2 rounded">Forward to Accounting</button>
-                    </form>
-                    <form action="{{ route('records.cancel', $serving) }}" method="POST">
-                        @csrf <button type="submit" class="bg-red-600 text-white px-4 py-2 rounded">Cancel</button>
-                    </form>
+        <h3 class="text-lg font-bold mb-4">Currently Serving (Intake)</h3>
+        @php $serving = \App\Models\Ticket::where('status', 'at_records_intake')->first(); @endphp
+        @if($serving)
+            <div class="text-2xl font-mono mb-4">{{ $serving->display_number }}</div>
+            
+            <form action="{{ route('records.forward', $serving) }}" method="POST" class="flex flex-col gap-4">
+                @csrf
+                
+                <div class="flex items-center gap-2">
+                    <label class="text-sm font-medium text-slate-700">Amount Due (₱):</label>
+                    <input type="number" name="amount" placeholder="0.00" class="border p-2 rounded w-32" value="{{ $serving->amount_due }}" required>
                 </div>
-            @else
-                <p class="text-gray-500 italic">No one currently at window.</p>
-            @endif
-        </div>
+
+                <div class="flex gap-2">
+                    <button type="submit" class="bg-green-600 text-white px-4 py-2 rounded hover:bg-green-700">
+                        Save Fee & Forward to Accounting
+                    </button>
+                </div>
+            </form>
+            
+            <div class="mt-4 pt-4 border-t">
+                <form action="{{ route('records.cancel', $serving) }}" method="POST">
+                    @csrf <button type="submit" class="bg-red-600 text-white px-4 py-2 rounded text-sm">Cancel Ticket</button>
+                </form>
+            </div>
+        @else
+            <p class="text-gray-500 italic">No one currently at window.</p>
+        @endif
+    </div>
 
         <!-- Release Queue -->
         <div class="bg-white p-6 rounded-lg shadow">

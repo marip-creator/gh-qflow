@@ -45,8 +45,13 @@ class RecordsController extends Controller
         return back()->with('success', 'Fee updated.');
     }
 
-    public function forwardToAccounting(Ticket $ticket)
+    public function forwardToAccounting(Request $request, Ticket $ticket)
     {
+        // If the staff typed a fee, save it before forwarding
+        if ($request->has('amount') && $request->amount !== null) {
+            $ticket->update(['amount_due' => $request->amount]);
+        }
+
         $this->ticketService->forwardTicket($ticket, 'waiting_accounting', 1);
         return back()->with('success', 'Forwarded to Accounting.');
     }
