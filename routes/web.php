@@ -9,6 +9,7 @@ use App\Http\Controllers\RecordsController;
 use App\Http\Controllers\AccountingController;
 use App\Http\Controllers\CashierController;
 use App\Http\Controllers\Api\NowServingController;
+use App\Http\Controllers\ChatbotController;
 
 // Breeze handles login, register, logout, etc.
 require __DIR__.'/auth.php';
@@ -109,3 +110,5 @@ Route::get('/', function () {
         : view('landing');   //shows landing page to guests
 })->name('landing');
 
+// Chatbot API (Public)
+Route::post('/api/chatbot', [ChatbotController::class, 'ask'])->name('api.chatbot');
