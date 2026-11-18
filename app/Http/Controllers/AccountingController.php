@@ -39,4 +39,22 @@ class AccountingController extends Controller
         $this->ticketService->forwardTicket($ticket, 'waiting_records_intake', 2, $reason);
         return back()->with('success', 'Returned to Records.');
     }
+
+        public function holdTicket(Request $request, Ticket $ticket)
+    {
+        // e.g. at_records_intake -> held_records_intake
+        $heldStatus = 'held_' . explode('_', $ticket->status)[1]; 
+        
+        $this->ticketService->forwardTicket($ticket, $heldStatus, $ticket->currentStationId(), 'Moved to hold');
+        return back()->with('success', 'Ticket placed on hold.');
+    }
+
+    public function recallTicket(Request $request, Ticket $ticket)
+    {
+        // e.g. held_records_intake -> at_records_intake
+        $recallStatus = 'at_' . explode('_', $ticket->status)[1];
+        
+        $this->ticketService->forwardTicket($ticket, $recallStatus, $ticket->currentStationId(), 'Recalled from hold');
+        return back()->with('success', 'Ticket recalled.');
+    }
 }

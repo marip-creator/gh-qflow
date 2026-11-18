@@ -15,13 +15,17 @@ class TicketService
     protected array $transitions = [
         'pending'                 => ['waiting_records_intake', 'cancelled'],
         'waiting_records_intake'  => ['at_records_intake', 'cancelled'],
-        'at_records_intake'       => ['waiting_accounting', 'cancelled'],
+        'at_records_intake'       => ['waiting_accounting', 'held_records_intake', 'cancelled'],
+        'held_records_intake'     => ['at_records_intake', 'cancelled'],
         'waiting_accounting'      => ['at_accounting', 'cancelled'],
-        'at_accounting'           => ['waiting_cashier', 'waiting_records_intake', 'cancelled'],
+        'at_accounting'           => ['waiting_cashier', 'waiting_records_intake', 'held_accounting', 'cancelled'],
+        'held_accounting'         => ['at_accounting', 'cancelled'],
         'waiting_cashier'         => ['at_cashier', 'cancelled'],
-        'at_cashier'              => ['waiting_release', 'waiting_accounting', 'cancelled'],
+        'at_cashier'              => ['waiting_release', 'waiting_accounting', 'held_cashier', 'cancelled'],
+        'held_cashier'            => ['at_cashier', 'cancelled'],
         'waiting_release'         => ['at_release', 'cancelled'],
-        'at_release'              => ['completed', 'cancelled'],
+        'at_release'              => ['completed', 'held_release', 'cancelled'],
+        'held_release'            => ['at_release', 'cancelled'],
         'completed'               => [],
         'cancelled'               => [],
     ];
@@ -90,6 +94,11 @@ class TicketService
         return DB::transaction(function () use ($ticket, $nextStatus, $stationId, $notes, $windowId) {
             $update = ['status' => $nextStatus];
 
+            // Set called_at if moving to an 'at_' state for the first time
+            if (str_starts_with($nextStatus, 'at_') && is_null($ticket->called_at)) {
+                $update['called_at'] = now();
+            }
+
             if ($windowId !== null) {
                 $update['window_id'] = $windowId;
             }
@@ -141,7 +150,7 @@ class TicketService
             return 0;
         }
 
-        $avgSeconds = $this->computeAvgProcessingSeconds($stationId) ?? 180;
+        $avgSeconds = $this->computeAvgProcessingSeconds($stationId) ?? 600; // Default to 10 minutes if no data
 
         return (int) ceil(($avgSeconds * $queueLength) / 60);
     }
