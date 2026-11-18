@@ -112,3 +112,7 @@ Route::get('/', function () {
 
 // Chatbot API (Public)
 Route::post('/api/chatbot', [ChatbotController::class, 'ask'])->name('api.chatbot');
+
+Route::get('/display', function () {
+    return view('display');
+})->name('display');
