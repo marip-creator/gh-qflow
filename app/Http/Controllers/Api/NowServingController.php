@@ -9,21 +9,27 @@ class NowServingController extends Controller
 {
     public function index()
     {
-        $records = Ticket::where('status', 'at_records_intake')->first();
-        $accounting = Ticket::where('status', 'at_accounting')->first();
-        $cashier = Ticket::where('status', 'at_cashier')->first();
-        $release = Ticket::where('status', 'at_release')->first();
+        // Helper function to map tickets to an array
+        $formatTickets = function ($tickets) {
+            return $tickets->map(function ($ticket) {
+                return [
+                    'window' => $ticket->window_id ?? 'N/A',
+                    'ticket' => $ticket->display_number ?? $ticket->ticket_number,
+                ];
+            })->values();
+        };
+
+        $records = Ticket::where('status', 'at_records_intake')->get();
+        $accounting = Ticket::where('status', 'at_accounting')->get();
+        $cashier = Ticket::where('status', 'at_cashier')->get();
+        $release = Ticket::where('status', 'at_release')->get();
 
         return response()->json([
-            'records' => $records ? $records->display_number : null,
-            'accounting' => $accounting ? $accounting->display_number : null,
-            'cashier' => $cashier ? $cashier->display_number : null,
-            'release' => $release ? $release->display_number : null,
-            'windows' => [
-                'records' => $records ? $records->window_id : null,
-                'accounting' => $accounting ? $accounting->window_id : null,
-                'cashier' => $cashier ? $cashier->window_id : null,
-            ]
+            'records'    => $formatTickets($records),
+            'accounting' => $formatTickets($accounting),
+            'cashier'    => $formatTickets($cashier),
+            'release'    => $formatTickets($release),
+            'timestamp'  => now()->format('h:i:s A'),
         ]);
     }
 }
