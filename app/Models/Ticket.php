@@ -74,4 +74,31 @@ class Ticket extends Model
         $parts = explode('-', $this->ticket_number);
         return 'A-' . end($parts);
     }
+
+        /**
+     * Get a human-readable label for the payment status and method.
+     */
+    public function getPaymentLabelAttribute(): string
+    {
+        if ($this->payment_status === 'unpaid') {
+            return 'Unpaid';
+        }
+
+        return match ($this->payment_method) {
+            'cash' => 'Paid (Cash)',
+            'online' => 'Paid (Online)',
+            'waived' => 'Waived / No Fee',
+            default => 'Paid',
+        };
+    }
+
+    /**
+     * Get a Tailwind color class based on the payment status.
+     */
+    public function getPaymentBadgeColorAttribute(): string
+    {
+        return $this->payment_status === 'paid' 
+            ? 'bg-emerald-100 text-emerald-800' 
+            : 'bg-amber-100 text-amber-800';
+    }
 }

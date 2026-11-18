@@ -105,12 +105,23 @@
                                 @endif
                             </span>
                         </div>
-                        <div class="flex justify-between items-center py-2">
+                        
+                        <div class="flex justify-between items-center py-2 border-b border-slate-100">
                             <span class="text-sm text-slate-500">Payment Status</span>
-                            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium {{ ($ticket->payment_status ?? 'unpaid') === 'paid' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800' }}">
-                                {{ ucfirst($ticket->payment_status ?? 'Pending / Unpaid') }}
+                            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold {{ $ticket->payment_badge_color }}">
+                                {{ $ticket->payment_label }}
                             </span>
                         </div>
+
+                        {{-- Show Reference Number if Paid Online --}}
+                        @if($ticket->payment_method === 'online' && $ticket->payment_reference)
+                        <div class="flex justify-between items-center py-2">
+                            <span class="text-sm text-slate-500">Reference #</span>
+                            <span class="text-sm font-mono font-bold text-slate-900">
+                                {{ $ticket->payment_reference }}
+                            </span>
+                        </div>
+                        @endif
                     </div>
                 </div>
 
