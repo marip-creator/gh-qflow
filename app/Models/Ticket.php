@@ -15,6 +15,7 @@ class Ticket extends Model
         'purpose',
         'status',
         'window_id',
+        'called_at', 
         'amount_due',
         'payment_method',
         'payment_status',
@@ -23,6 +24,7 @@ class Ticket extends Model
 
     protected $casts = [
         'amount_due' => 'decimal:2',
+        'called_at'  => 'datetime',
     ];
 
     public function user()

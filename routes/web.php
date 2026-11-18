@@ -40,14 +40,20 @@ Route::middleware(['auth', 'role:student,parent,alumni,teacher'])->group(functio
 // 2. Staff Dashboards (Admin can also view these for testing)
 Route::middleware(['auth', 'role:records,admin'])->group(function () {
     Route::get('/dashboard/records', [DashboardController::class, 'records']);
+    Route::post('/{ticket}/hold', [RecordsController::class, 'holdTicket'])->name('records.hold');
+    Route::post('/{ticket}/recall', [RecordsController::class, 'recallTicket'])->name('records.recall');
 });
 
 Route::middleware(['auth', 'role:accounting,admin'])->group(function () {
     Route::get('/dashboard/accounting', [DashboardController::class, 'accounting']);
+    Route::post('/{ticket}/hold', [AccountingController::class, 'holdTicket'])->name('accounting.hold');
+    Route::post('/{ticket}/recall', [AccountingController::class, 'recallTicket'])->name('accounting.recall'); 
 });
 
 Route::middleware(['auth', 'role:cashier,admin'])->group(function () {
     Route::get('/dashboard/cashier', [DashboardController::class, 'cashier']);
+    Route::post('/{ticket}/hold', [CashierController::class, 'holdTicket'])->name('cashier.hold');
+    Route::post('/{ticket}/recall', [CashierController::class, 'recallTicket'])->name('cashier.recall');
 });
 
 // 3. Admin Dashboard (Only admin can access)
