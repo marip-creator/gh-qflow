@@ -17,8 +17,7 @@
     />
 
     {{-- Scripts and Styles --}}
-    @vite(['resources/css/app.css', 'resources/js/app.js'])
-</head>
+    @vite(['resources/css/app.css', 'resources/js/app.js', 'resources/js/tickets.js'])</head>
 
 <body class="font-sans antialiased text-slate-800">
     <div class="min-h-screen bg-slate-100">
