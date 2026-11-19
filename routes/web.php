@@ -55,6 +55,25 @@ Route::middleware(['auth', 'role:cashier,admin'])->group(function () {
     Route::get('/dashboard/cashier', [DashboardController::class, 'cashier']);
     Route::post('/{ticket}/hold', [CashierController::class, 'holdTicket'])->name('cashier.hold');
     Route::post('/{ticket}/recall', [CashierController::class, 'recallTicket'])->name('cashier.recall');
+    Route::get('/dashboard/records', [DashboardController::class, 'records'])->name('records.index');
+    Route::post('/records/call-intake', [TicketController::class, 'callRecordsIntake'])->name('records.call.intake');
+    Route::post('/records/forward-accounting/{ticket}', [TicketController::class, 'forwardToAccounting'])->name('records.forward.accounting');
+    Route::post('/records/cancel/{ticket}', [TicketController::class, 'cancelTicket'])->name('records.cancel');
+    Route::post('/records/call-release', [TicketController::class, 'callRelease'])->name('records.call.release');
+    Route::post('/records/complete/{ticket}', [TicketController::class, 'completeTicket'])->name('records.complete');
+});
+
+Route::middleware(['auth', 'role:accounting,admin'])->group(function () {
+    Route::get('/dashboard/accounting', [DashboardController::class, 'accounting'])->name('accounting.index');
+    Route::post('/accounting/call', [TicketController::class, 'callAccounting'])->name('accounting.call');
+    Route::post('/accounting/forward-cashier/{ticket}', [TicketController::class, 'forwardToCashier'])->name('accounting.forward.cashier');
+    Route::post('/accounting/return-records/{ticket}', [TicketController::class, 'returnToRecords'])->name('accounting.return.records');
+});
+
+Route::middleware(['auth', 'role:cashier,admin'])->group(function () {
+    Route::get('/dashboard/cashier', [DashboardController::class, 'cashier'])->name('cashier.index');
+    Route::post('/dashboard/cashier/call', [TicketController::class, 'callCashier'])->name('cashier.call');
+    Route::post('/dashboard/cashier/pay/{ticket}', [TicketController::class, 'pay'])->name('cashier.pay');
 });
 
 // 3. Admin Dashboard (Only admin can access)
@@ -116,3 +135,4 @@ Route::post('/api/chatbot', [ChatbotController::class, 'ask'])->name('api.chatbo
 Route::get('/display', function () {
     return view('display');
 })->name('display');
+})->name('landing');

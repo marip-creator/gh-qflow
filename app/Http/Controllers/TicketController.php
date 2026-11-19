@@ -8,6 +8,7 @@ use App\Support\TicketPurpose;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\View\View;
 
 class TicketController extends Controller
@@ -32,7 +33,6 @@ class TicketController extends Controller
             $request->notes
         );
 
-        // Return your custom created.blade.php view directly
         return view('tickets.created', compact('ticket'));
     }
 
@@ -51,5 +51,130 @@ class TicketController extends Controller
             : 0;
 
         return view('tickets.status', compact('ticket', 'queuePosition', 'estimatedWait'));
+    }
+
+    // --- RECORDS STATION ACTIONS ---
+    public function callRecordsIntake(Request $request): RedirectResponse
+    {
+        if (Ticket::whereIn('status', ['at_records_intake', 'serving_records_intake'])->exists()) {
+            return back()->with('error', 'Finish or cancel the current Intake ticket before calling the next one.');
+        }
+
+        $ticket = Ticket::where('status', 'waiting_records_intake')->orderBy('created_at')->first();
+        if ($ticket) {
+            $ticket->status = 'at_records_intake';
+            $ticket->save();
+            return back()->with('success', "Called ticket " . ($ticket->display_number ?? $ticket->ticket_number) . " to Intake.");
+        }
+        return back()->with('error', 'No tickets waiting in intake queue.');
+    }
+
+    public function forwardToAccounting(Request $request, Ticket $ticket): RedirectResponse
+    {
+        $request->validate(['amount_due' => ['required', 'numeric', 'min:0']]);
+        
+        if (Schema::hasColumn('tickets', 'amount_due')) {
+            $ticket->amount_due = $request->amount_due;
+        }
+        $ticket->status = 'waiting_accounting';
+        $ticket->save();
+
+        return back()->with('success', "Ticket " . ($ticket->display_number ?? $ticket->ticket_number) . " forwarded to Accounting with fee ₱{$request->amount_due}.");
+    }
+
+    public function cancelTicket(Ticket $ticket): RedirectResponse
+    {
+        $ticket->status = 'cancelled';
+        $ticket->save();
+        return back()->with('success', "Ticket " . ($ticket->display_number ?? $ticket->ticket_number) . " has been cancelled.");
+    }
+
+    public function callRelease(Request $request): RedirectResponse
+    {
+        if (Ticket::whereIn('status', ['at_release', 'serving_release'])->exists()) {
+            return back()->with('error', 'Complete the current Release ticket before calling the next one.');
+        }
+
+        $ticket = Ticket::where('status', 'waiting_release')->orderBy('updated_at')->first();
+        if ($ticket) {
+            $ticket->status = 'at_release';
+            $ticket->save();
+            return back()->with('success', "Called ticket " . ($ticket->display_number ?? $ticket->ticket_number) . " to Release window.");
+        }
+        return back()->with('error', 'No tickets waiting for release.');
+    }
+
+    public function completeTicket(Ticket $ticket): RedirectResponse
+    {
+        $ticket->status = 'completed';
+        $ticket->save();
+        return back()->with('success', "Ticket " . ($ticket->display_number ?? $ticket->ticket_number) . " marked as released and completed!");
+    }
+
+    // --- CASHIER STATION ACTIONS ---
+    public function callCashier(Request $request): RedirectResponse
+{
+    $ticket = Ticket::where('status', 'waiting_cashier')->orderBy('updated_at')->first();
+    if ($ticket) {
+        $ticket->status = 'at_cashier';
+        $ticket->window_id = $request->input('window_id', 1);
+        $ticket->save();
+        return back()->with('success', "Called ticket {$ticket->ticket_number} to Cashier window.");
+    }
+    return back()->with('error', 'No tickets waiting in payment queue.');
+}
+
+    public function pay(Request $request, Ticket $ticket): RedirectResponse
+    {
+        $request->validate([
+            'payment_method'   => ['required', 'in:cash,online,waived'],
+            'reference_number' => ['nullable', 'string', 'max:100'],
+        ]);
+
+        $ticket->status = 'waiting_release';
+
+        if (Schema::hasColumn('tickets', 'payment_method')) {
+            $ticket->payment_method = $request->payment_method;
+        }
+        if (Schema::hasColumn('tickets', 'is_paid')) {
+            $ticket->is_paid = true;
+        }
+        if (Schema::hasColumn('tickets', 'reference_number')) {
+            $ticket->reference_number = $request->reference_number;
+        }
+        
+        $ticket->save();
+
+        return back()->with('success', "Payment recorded for ticket " . ($ticket->display_number ?? $ticket->ticket_number) . ". Forwarded to Release queue.");
+    }
+
+    // --- ACCOUNTING STATION ACTIONS ---
+    public function callAccounting(Request $request): RedirectResponse
+    {
+        if (Ticket::where('status', 'at_accounting')->exists()) {
+            return back()->with('error', 'Finish the current Accounting ticket before calling the next one.');
+        }
+
+        $ticket = Ticket::where('status', 'waiting_accounting')->orderBy('updated_at')->first();
+        if ($ticket) {
+            $ticket->status = 'at_accounting';
+            $ticket->save();
+            return back()->with('success', "Called ticket " . ($ticket->display_number ?? $ticket->ticket_number) . " to Accounting.");
+        }
+        return back()->with('error', 'No tickets waiting in accounting queue.');
+    }
+
+    public function forwardToCashier(Ticket $ticket): RedirectResponse
+    {
+        $ticket->status = 'waiting_cashier';
+        $ticket->save();
+        return back()->with('success', "Ticket " . ($ticket->display_number ?? $ticket->ticket_number) . " signed and forwarded to Cashier queue.");
+    }
+
+    public function returnToRecords(Ticket $ticket): RedirectResponse
+    {
+        $ticket->status = 'waiting_records_intake';
+        $ticket->save();
+        return back()->with('success', "Ticket " . ($ticket->display_number ?? $ticket->ticket_number) . " returned to Records Intake.");
     }
 }

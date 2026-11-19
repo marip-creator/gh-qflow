@@ -18,7 +18,10 @@ class DashboardController extends Controller
         return view('dashboards.accounting');
     }
 
-    public function cashier() {
-        return view('dashboards.cashier');
-    }
+    public function cashier()
+{
+    $queue = \App\Models\Ticket::where('status', 'waiting_cashier')->get();
+    
+    return view('dashboards.cashier', compact('queue'));
+}
 }
