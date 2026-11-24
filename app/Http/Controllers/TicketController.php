@@ -177,4 +177,25 @@ class TicketController extends Controller
         $ticket->save();
         return back()->with('success', "Ticket " . ($ticket->display_number ?? $ticket->ticket_number) . " returned to Records Intake.");
     }
+
+        // --- HOLD & RECALL ACTIONS ---
+    public function holdTicket(Ticket $ticket): RedirectResponse
+    {
+        // Converts 'at_records_intake' to 'held_records_intake'
+        $heldStatus = str_replace('at_', 'held_', $ticket->status);
+        $ticket->status = $heldStatus;
+        $ticket->save();
+
+        return back()->with('success', "Ticket {$ticket->display_number} placed on hold.");
+    }
+
+    public function recallTicket(Ticket $ticket): RedirectResponse
+    {
+        // Converts 'held_records_intake' to 'at_records_intake'
+        $atStatus = str_replace('held_', 'at_', $ticket->status);
+        $ticket->status = $atStatus;
+        $ticket->save();
+
+        return back()->with('success', "Ticket {$ticket->display_number} recalled to window.");
+    }
 }
