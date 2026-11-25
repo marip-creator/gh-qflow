@@ -10,6 +10,12 @@
         </div>
     </x-slot>
 
+    @php
+        $statusParam = $ticket->ticket_number
+            ?? $ticket->display_number
+            ?? $ticket->id;
+    @endphp
+
     <div class="py-10">
         <div class="max-w-2xl mx-auto px-4 sm:px-6 lg:px-8">
             <div class="rounded-2xl border border-slate-200 bg-white p-6 sm:p-10 shadow-xl shadow-slate-200/50 text-center">
@@ -27,7 +33,7 @@
                 {{-- Large Ticket Number Display --}}
                 <div class="my-6 py-6 bg-slate-50 rounded-2xl border border-slate-100">
                     <span class="font-mono text-5xl sm:text-6xl font-black text-blue-600 tracking-tight">
-                        {{ $ticket->display_number }}
+                        {{ $ticket->display_number ?? $ticket->ticket_number ?? $ticket->id }}
                     </span>
                     <div class="mt-3 inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-blue-100 text-blue-700 uppercase tracking-wider">
                         {{ $ticket->purpose }}
@@ -47,7 +53,7 @@
                 {{-- Action Buttons --}}
                 <div class="flex flex-col sm:flex-row gap-3">
                     <a
-                        href="{{ route('tickets.show', $ticket->ticket_number) }}"
+                        href="{{ route('tickets.show', ['ticket_number' => $statusParam]) }}"
                         class="flex-1 rounded-lg bg-blue-600 px-5 py-3 text-sm font-semibold text-white shadow-md hover:bg-blue-700 transition text-center"
                     >
                         View Live Status

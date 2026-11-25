@@ -88,6 +88,32 @@
             </div>
 
             {{-- Financial & Payment Info Card --}}
+            @php
+                $rawMethod = strtolower((string) ($ticket->payment_method ?? ''));
+                $hasFee = isset($ticket->amount_due) && (float) $ticket->amount_due > 0;
+
+                if (str_contains($rawMethod, 'cash')) {
+                    $paymentMethodLabel = 'Cash';
+                } elseif (str_contains($rawMethod, 'online') || str_contains($rawMethod, 'gcash') || str_contains($rawMethod, 'maya')) {
+                    $paymentMethodLabel = 'Online';
+                } elseif (str_contains($rawMethod, 'waiv') || !$hasFee) {
+                    $paymentMethodLabel = 'Waived';
+                } else {
+                    $paymentMethodLabel = ucfirst($rawMethod);
+                }
+
+                $isPaid = !empty($ticket->is_paid)
+                    || in_array(strtolower((string) ($ticket->payment_status ?? '')), ['paid', 'completed', 'waived'], true)
+                    || strtoupper((string) ($ticket->payment_label ?? '')) === 'PAID'
+                    || $paymentMethodLabel === 'Waived';
+
+                $badgeText = $ticket->payment_label ?? ($isPaid ? 'PAID' : 'UNPAID');
+                $badgeClasses = $ticket->payment_badge_color
+                    ?? ($isPaid
+                        ? 'bg-emerald-100 text-emerald-800 border border-emerald-200'
+                        : 'bg-amber-100 text-amber-800 border border-amber-200');
+            @endphp
+
             <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
                     <h4 class="text-sm font-semibold text-slate-800 uppercase tracking-wider mb-4 flex items-center gap-2">
@@ -98,29 +124,36 @@
                         <div class="flex justify-between items-center py-2 border-b border-slate-100">
                             <span class="text-sm text-slate-500">Amount Due</span>
                             <span class="text-base font-bold text-slate-900">
-                                @if(isset($ticket->amount_due) && $ticket->amount_due > 0)
+                                @if($hasFee)
                                     ₱{{ number_format($ticket->amount_due, 2) }}
                                 @else
                                     <span class="text-emerald-600 font-semibold">No fee / Waived</span>
                                 @endif
                             </span>
                         </div>
-                        
+
                         <div class="flex justify-between items-center py-2 border-b border-slate-100">
+                            <span class="text-sm text-slate-500">Payment Method</span>
+                            <span class="text-sm font-semibold text-slate-800">
+                                {{ $paymentMethodLabel }}
+                            </span>
+                        </div>
+
+                        <div class="flex justify-between items-center py-2 {{ $paymentMethodLabel === 'Online' && !empty($ticket->payment_reference) ? 'border-b border-slate-100' : '' }}">
                             <span class="text-sm text-slate-500">Payment Status</span>
-                            <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold {{ $ticket->payment_badge_color }}">
-                                {{ $ticket->payment_label }}
+                            <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-extrabold tracking-wide uppercase {{ $badgeClasses }}">
+                                {{ $badgeText }}
                             </span>
                         </div>
 
                         {{-- Show Reference Number if Paid Online --}}
-                        @if($ticket->payment_method === 'online' && $ticket->payment_reference)
-                        <div class="flex justify-between items-center py-2">
-                            <span class="text-sm text-slate-500">Reference #</span>
-                            <span class="text-sm font-mono font-bold text-slate-900">
-                                {{ $ticket->payment_reference }}
-                            </span>
-                        </div>
+                        @if($paymentMethodLabel === 'Online' && !empty($ticket->payment_reference))
+                            <div class="flex justify-between items-center py-2">
+                                <span class="text-sm text-slate-500">Reference #</span>
+                                <span class="text-sm font-mono font-bold text-slate-900">
+                                    {{ $ticket->payment_reference }}
+                                </span>
+                            </div>
                         @endif
                     </div>
                 </div>
@@ -131,7 +164,7 @@
                         Payment Instructions
                     </h4>
                     <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
-                        @if(isset($ticket->amount_due) && $ticket->amount_due > 0)
+                        @if($hasFee)
                             Please proceed to the <strong>Cashier station</strong> to pay in cash, or complete payment via your online portal gateway. Once verified, your status will update to <strong>Release</strong>.
                         @else
                             This request requires <strong>no fee</strong> or is officially waived. You may skip the cashier and proceed straight to the <strong>Release</strong> counter when ready.
