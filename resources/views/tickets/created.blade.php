@@ -47,7 +47,7 @@
                 {{-- Action Buttons --}}
                 <div class="flex flex-col sm:flex-row gap-3">
                     <a
-                        href="{{ route('tickets.status', $ticket->ticket_number) }}"
+                        href="{{ route('tickets.show', $ticket->ticket_number) }}"
                         class="flex-1 rounded-lg bg-blue-600 px-5 py-3 text-sm font-semibold text-white shadow-md hover:bg-blue-700 transition text-center"
                     >
                         View Live Status

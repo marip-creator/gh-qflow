@@ -184,7 +184,7 @@
                                             No fee required
                                         @endif
                                     </span>
-                                    <a href="{{ route('tickets.status', $ticket->ticket_number) }}" class="inline-flex items-center justify-center rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white shadow hover:bg-blue-700 transition">
+                                    <a href="{{ route('tickets.show', $ticket->ticket_number) }}" class="inline-flex items-center justify-center rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white shadow hover:bg-blue-700 transition">
                                         Track Status &rarr;
                                     </a>
                                 </div>
