@@ -247,9 +247,19 @@
                     <div class="space-y-3">
                         @forelse($heldIntake as $ticket)
                             <div class="border border-amber-200 bg-white rounded-xl p-4 flex flex-col justify-between">
-                                <div>
+                                                                <div>
                                     <div class="flex justify-between items-start">
-                                        <span class="font-mono font-bold text-amber-700 text-lg">{{ $ticket->display_number }}</span>
+                                        <div>
+                                            <span class="font-mono font-bold text-amber-700 text-lg">{{ $ticket->display_number }}</span>
+                                            
+                                            {{-- ADDED: Carried Over Badge --}}
+                                            @if(!$ticket->created_at->isToday())
+                                                <span class="ml-1 text-[10px] font-bold text-red-600 bg-red-100 px-1.5 py-0.5 rounded border border-red-200">
+                                                    From {{ $ticket->created_at->format('M d') }}
+                                                </span>
+                                            @endif
+                                            
+                                        </div>
                                         <span class="text-xs font-bold text-amber-600 uppercase tracking-wider bg-amber-100 px-2 py-1 rounded">Intake</span>
                                     </div>
                                     <p class="text-sm font-medium text-slate-800 mt-1">{{ $ticket->purpose }}</p>
@@ -283,7 +293,17 @@
                             <div class="border border-amber-200 bg-white rounded-xl p-4 flex flex-col justify-between">
                                 <div>
                                     <div class="flex justify-between items-start">
-                                        <span class="font-mono font-bold text-indigo-700 text-lg">{{ $ticket->display_number }}</span>
+                                        <div>
+                                            <span class="font-mono font-bold text-indigo-700 text-lg">{{ $ticket->display_number }}</span>
+                                            
+                                            {{-- ADDED: Carried Over Badge --}}
+                                            @if(!$ticket->created_at->isToday())
+                                                <span class="ml-1 text-[10px] font-bold text-red-600 bg-red-100 px-1.5 py-0.5 rounded border border-red-200">
+                                                    From {{ $ticket->created_at->format('M d') }}
+                                                </span>
+                                            @endif
+                                            
+                                        </div>
                                         <span class="text-xs font-bold text-indigo-600 uppercase tracking-wider bg-indigo-100 px-2 py-1 rounded">Release</span>
                                     </div>
                                     <p class="text-sm font-medium text-slate-800 mt-1">{{ $ticket->purpose }}</p>
@@ -292,11 +312,7 @@
                                 <div class="mt-4 flex gap-2">
                                     <form action="{{ route('records.recall', $ticket) }}" method="POST" class="flex-1">
                                         @csrf
-                                        <button type="submit" class="w-full rounded-lg bg-indigo-600 text-white py-1.5 text-xs font-bold shadow hover:bg-indigo-700">Recall</button>
-                                    </form>
-                                    <form action="{{ route('records.cancel', $ticket) }}" method="POST" class="flex-1">
-                                        @csrf
-                                        <button type="submit" onclick="return confirm('Cancel this held ticket?')" class="w-full rounded-lg bg-red-600 text-white py-1.5 text-xs font-bold shadow hover:bg-red-700">Cancel</button>
+                                        <button type="submit" class="w-full rounded-lg bg-indigo-600 text-white py-1.5 text-xs font-bold shadow hover:bg-indigo-700">Recall for Pickup</button>
                                     </form>
                                 </div>
                             </div>
