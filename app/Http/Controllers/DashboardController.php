@@ -26,13 +26,15 @@ class DashboardController extends Controller
     public function accounting() {
         // Fetch the accounting queue
         $queue = Ticket::where('status', 'waiting_accounting')->orderBy('updated_at')->get();
+        $heldAccounting = Ticket::where('status', 'held_accounting')->get();
         
-        return view('dashboards.accounting', compact('queue'));
+        return view('dashboards.accounting', compact('queue', 'heldAccounting'));
     }
 
     public function cashier() {
         $queue = Ticket::where('status', 'waiting_cashier')->get();
+        $heldCashier = Ticket::where('status', 'held_cashier')->get();
         
-        return view('dashboards.cashier', compact('queue'));
+        return view('dashboards.cashier', compact('queue', 'heldCashier'));
     }
 }

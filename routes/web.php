@@ -60,6 +60,8 @@ Route::middleware(['auth', 'role:accounting,admin'])->prefix('dashboard/accounti
     Route::post('/call', [TicketController::class, 'callAccounting'])->name('accounting.call');
     Route::post('/forward-cashier/{ticket}', [TicketController::class, 'forwardToCashier'])->name('accounting.forward.cashier');
     Route::post('/return-records/{ticket}', [TicketController::class, 'returnToRecords'])->name('accounting.return.records');
+    Route::post('/hold/{ticket}', [TicketController::class, 'holdTicket'])->name('accounting.hold');
+    Route::post('/recall/{ticket}', [TicketController::class, 'recallTicket'])->name('accounting.recall');
 });
 
 // 4. CASHIER DASHBOARD
@@ -67,6 +69,9 @@ Route::middleware(['auth', 'role:cashier,admin'])->prefix('dashboard/cashier')->
     Route::get('/', [DashboardController::class, 'cashier'])->name('cashier.dashboard');
     Route::post('/call', [TicketController::class, 'callCashier'])->name('cashier.call');
     Route::post('/pay/{ticket}', [TicketController::class, 'pay'])->name('cashier.pay');
+    Route::post('/hold/{ticket}', [TicketController::class, 'holdTicket'])->name('cashier.hold');
+    Route::post('/recall/{ticket}', [TicketController::class, 'recallTicket'])->name('cashier.recall');
+    Route::post('/cancel/{ticket}', [TicketController::class, 'cancelTicket'])->name('cashier.cancel');
 });
 
 // 5. ADMIN DASHBOARD

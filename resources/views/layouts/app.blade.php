@@ -106,6 +106,8 @@
 
     </div>
 
-    <x-chatbot-widget />
+    @if(auth()->check() && in_array(auth()->user()->role, ['student', 'parent', 'alumni', 'teacher']))
+        <x-chatbot-widget />
+    @endif
 </body>
 </html>

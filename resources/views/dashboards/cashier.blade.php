@@ -125,6 +125,16 @@
                                     </button>
                                 </div>
                             </form>
+
+                            <!-- NEW: HOLD BUTTON -->
+                            <div class="mt-3">
+                                <form action="{{ route('cashier.hold', $serving) }}" method="POST">
+                                    @csrf
+                                    <button type="submit" class="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-amber-100 text-amber-800 px-5 py-2.5 text-sm font-bold shadow-sm transition hover:bg-amber-200">
+                                        Put on Hold (No-Show)
+                                    </button>
+                                </form>
+                            </div>
                         @else
                             <div class="flex flex-col items-center justify-center py-12 text-center">
                                 <div class="flex h-12 w-12 items-center justify-center rounded-xl bg-slate-100 text-slate-400 mb-3">
@@ -142,5 +152,42 @@
             </div>
 
         </div>
+
+                    <!-- HELD CASHIER TICKETS -->
+            @if($heldCashier->count() > 0)
+            <h2 class="text-xl font-bold text-slate-800 mt-10 mb-4 border-b pb-2">Held Tickets (No-Show)</h2>
+            <div class="rounded-2xl border border-amber-200 bg-amber-50/50 p-6 shadow-sm">
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                    @foreach($heldCashier as $ticket)
+                        <div class="border border-amber-200 bg-white rounded-xl p-4 flex flex-col justify-between">
+                            <div>
+                                <div class="flex justify-between items-start">
+                                    <div>
+                                        <span class="font-mono font-bold text-amber-700 text-lg">{{ $ticket->display_number }}</span>
+                                        @if(!$ticket->created_at->isToday())
+                                            <span class="ml-1 text-[10px] font-bold text-red-600 bg-red-100 px-1.5 py-0.5 rounded border border-red-200">From {{ $ticket->created_at->format('M d') }}</span>
+                                        @endif
+                                    </div>
+                                    <span class="text-xs font-bold text-amber-600 uppercase tracking-wider bg-amber-100 px-2 py-1 rounded">On Hold</span>
+                                </div>
+                                <p class="text-sm font-medium text-slate-800 mt-1">{{ $ticket->purpose }}</p>
+                                <p class="text-xs text-slate-600 mt-1">Fee: ₱{{ number_format($ticket->amount_due ?? 0, 2) }}</p>
+                            </div>
+                            <div class="mt-4 flex gap-2">
+                                <form action="{{ route('cashier.recall', $ticket) }}" method="POST" class="flex-1">
+                                    @csrf
+                                    <button type="submit" class="w-full rounded-lg bg-violet-600 text-white py-1.5 text-xs font-bold shadow hover:bg-violet-700">Recall</button>
+                                </form>
+                                <form action="{{ route('cashier.cancel', $ticket) }}" method="POST" class="flex-1">
+                                    @csrf
+                                    <button type="submit" onclick="return confirm('Return to Accounting?')" class="w-full rounded-lg bg-red-600 text-white py-1.5 text-xs font-bold shadow hover:bg-red-700">Cancel</button>
+                                </form>
+                            </div>
+                        </div>
+                    @endforeach
+                </div>
+            </div>
+            @endif
+
     </div>
 </x-app-layout>
