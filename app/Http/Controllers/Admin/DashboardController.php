@@ -8,23 +8,25 @@ use App\Models\Station;
 
 class DashboardController extends Controller
 {
-    public function index()
+        public function index()
     {
         $today = now()->toDateString();
 
-        // 1. Summary Stats
+        // 1. Total created today
         $totalToday = Ticket::whereDate('created_at', $today)->count();
-        $completedToday = Ticket::whereDate('created_at', $today)->where('status', 'completed')->count();
-        $cancelledToday = Ticket::whereDate('created_at', $today)->where('status', 'cancelled')->count();
         
-        // Active Now = Any ticket currently waiting or being served
+        // 2. Completed/Cancelled TODAY (Filter by updated_at since that's when the status changed)
+        $completedToday = Ticket::where('status', 'completed')->whereDate('updated_at', $today)->count();
+        $cancelledToday = Ticket::where('status', 'cancelled')->whereDate('updated_at', $today)->count();
+        
+        // 3. Active Now = Any ticket currently in the system (no date filter)
         $activeNow = Ticket::where(function($query) {
             $query->where('status', 'like', 'waiting_%')
                   ->orWhere('status', 'like', 'at_%')
                   ->orWhere('status', 'like', 'held_%');
         })->count();
 
-        // 2. Station Load (Waiting counts per station)
+        // 4. Station Load
         $stationLoad = [
             'records' => Ticket::where('status', 'waiting_records_intake')->count(),
             'accounting' => Ticket::where('status', 'waiting_accounting')->count(),

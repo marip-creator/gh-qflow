@@ -1,41 +1,4 @@
 <x-app-layout>
-    <x-slot name="header"><h2 class="font-semibold text-xl text-gray-800">Accounting Dashboard</h2></x-slot>
-    <div class="py-6 max-w-7xl mx-auto sm:px-6 lg:px-8 space-y-6">
-        
-        @if(session('success')) <div class="bg-green-100 text-green-800 p-3 rounded shadow-sm">{{ session('success') }}</div> @endif
-        @if(session('error')) <div class="bg-red-100 text-red-800 p-3 rounded shadow-sm">{{ session('error') }}</div> @endif
-
-      
-
-
-        <!-- Currently Serving -->
-        <div class="bg-white p-6 rounded-lg shadow border-2 border-blue-500">
-            <h3 class="text-lg font-bold mb-3 text-slate-800">Currently Serving</h3>
-            @php $serving = \App\Models\Ticket::where('status', 'at_accounting')->first(); @endphp
-            @if($serving)
-                <div class="text-3xl font-mono font-extrabold text-blue-600 mb-2">{{ $serving->display_number }}</div>
-                <p class="text-xs text-slate-600 mb-4">Purpose: <span class="font-semibold">{{ $serving->purpose }}</span> | Fee: <span class="font-semibold text-slate-900">₱{{ number_format($serving->amount_due ?? 0, 2) }}</span></p>
-                
-                <div class="flex flex-wrap items-center gap-3 pt-3 border-t border-slate-100">
-                    {{-- Sign & Forward to Cashier --}}
-                    <form action="{{ route('accounting.forward.cashier', $serving) }}" method="POST">
-                        @csrf 
-                        <button type="submit" class="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded text-sm font-semibold transition">
-                            Sign & Forward to Cashier
-                        </button>
-                    </form>
-
-                    {{-- Return to Records --}}
-                    <form action="{{ route('accounting.return.records', $serving) }}" method="POST" onsubmit="return confirm('Return this ticket back to Records?');">
-                        @csrf 
-                        <button type="submit" class="bg-amber-600 hover:bg-amber-700 text-white px-4 py-2 rounded text-sm font-semibold transition">
-                            Return to Records
-                        </button>
-                    </form>
-                </div>
-            @else
-                <p class="text-gray-500 italic text-sm">No one currently at window.</p>
-            @endif
     <div class="min-h-screen bg-slate-50 py-10">
         <div class="mx-auto max-w-7xl space-y-6 px-4 sm:px-6 lg:px-8">
 
@@ -58,21 +21,17 @@
                         <p class="text-sm font-medium text-emerald-100">
                             QFlow Accounting Station
                         </p>
-
                         <h3 class="mt-2 text-2xl font-bold sm:text-3xl">
                             Welcome, {{ Auth::user()->name }}!
                         </h3>
-
                         <p class="mt-3 max-w-2xl text-sm leading-6 text-emerald-100 sm:text-base">
-                            You are logged in as Accounting Staff. Use this
-                            station to assist students with payment-related
-                            transactions and inquiries.
+                            You are logged in as Accounting Staff. Use this station to assist students with payment-related transactions and inquiries.
                         </p>
                     </div>
                 </div>
             </div>
 
-            <!-- Two-Panel Layout for Queue & Active Serving -->
+            <!-- Two-Panel Layout -->
             <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
 
                 <!-- 1. Accounting Queue (Waiting) -->
@@ -87,10 +46,7 @@
                             <form action="{{ route('accounting.call') }}" method="POST">
                                 @csrf
                                 <input type="hidden" name="window_id" value="{{ Auth::user()->window_id ?? 1 }}">
-                                <button
-                                    type="submit"
-                                    class="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-bold text-white shadow transition hover:bg-emerald-700 focus:outline-none focus:ring-2 focus:ring-emerald-600 focus:ring-offset-2"
-                                >
+                                <button type="submit" class="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-bold text-white shadow transition hover:bg-emerald-700">
                                     Call Next
                                 </button>
                             </form>
@@ -131,17 +87,17 @@
                                 <div class="mt-2 space-y-1 text-sm text-slate-700">
                                     <p>Fee Due: <span class="font-bold text-emerald-600 text-base">₱{{ number_format($serving->amount_due ?? 0, 2) }}</span></p>
                                     <p class="text-xs text-slate-600">Student: <span class="font-medium">{{ $serving->user->name ?? 'N/A' }}</span></p>
-                                @if(!empty($serving->notes))
-                                    <p class="text-xs text-slate-500 italic">Notes: "{{ $serving->notes }}"</p>
-                                @endif
+                                    @if(!empty($serving->notes))
+                                        <p class="text-xs text-slate-500 italic">Notes: "{{ $serving->notes }}"</p>
+                                    @endif
+                                </div>
                             </div>
-                        </div>
                             
                             <div class="space-y-3">
                                 <!-- Sign & Forward to Cashier -->
                                 <form action="{{ route('accounting.forward.cashier', $serving) }}" method="POST">
                                     @csrf
-                                    <button type="submit" class="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 px-5 py-3 text-sm font-bold text-white shadow transition hover:bg-emerald-700 focus:outline-none focus:ring-2 focus:ring-emerald-600 focus:ring-offset-2">
+                                    <button type="submit" class="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 px-5 py-3 text-sm font-bold text-white shadow transition hover:bg-emerald-700">
                                         Sign & Forward to Cashier
                                     </button>
                                 </form>
@@ -151,6 +107,14 @@
                                     @csrf
                                     <button type="submit" onclick="return confirm('Return this ticket back to records intake?')" class="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-amber-100 text-amber-800 px-5 py-2.5 text-sm font-bold shadow-sm transition hover:bg-amber-200">
                                         Return to Records
+                                    </button>
+                                </form>
+
+                                <!-- HOLD BUTTON -->
+                                <form action="{{ route('accounting.hold', $serving) }}" method="POST">
+                                    @csrf
+                                    <button type="submit" class="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-slate-100 text-slate-700 px-5 py-2.5 text-sm font-bold shadow-sm transition hover:bg-slate-200">
+                                        Put on Hold (No-Show)
                                     </button>
                                 </form>
                             </div>
@@ -167,8 +131,43 @@
                         @endif
                     </div>
                 </div>
-
             </div>
+
+            <!-- HELD ACCOUNTING TICKETS -->
+            @if($heldAccounting->count() > 0)
+            <h2 class="text-xl font-bold text-slate-800 mt-10 mb-4 border-b pb-2">Held Tickets (No-Show)</h2>
+            <div class="rounded-2xl border border-amber-200 bg-amber-50/50 p-6 shadow-sm">
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                    @foreach($heldAccounting as $ticket)
+                        <div class="border border-amber-200 bg-white rounded-xl p-4 flex flex-col justify-between">
+                            <div>
+                                <div class="flex justify-between items-start">
+                                    <div>
+                                        <span class="font-mono font-bold text-amber-700 text-lg">{{ $ticket->display_number }}</span>
+                                        @if(!$ticket->created_at->isToday())
+                                            <span class="ml-1 text-[10px] font-bold text-red-600 bg-red-100 px-1.5 py-0.5 rounded border border-red-200">From {{ $ticket->created_at->format('M d') }}</span>
+                                        @endif
+                                    </div>
+                                    <span class="text-xs font-bold text-amber-600 uppercase tracking-wider bg-amber-100 px-2 py-1 rounded">On Hold</span>
+                                </div>
+                                <p class="text-sm font-medium text-slate-800 mt-1">{{ $ticket->purpose }}</p>
+                                <p class="text-xs text-slate-600 mt-1">Student: {{ $ticket->user->name ?? 'N/A' }}</p>
+                            </div>
+                            <div class="mt-4 flex gap-2">
+                                <form action="{{ route('accounting.recall', $ticket) }}" method="POST" class="flex-1">
+                                    @csrf
+                                    <button type="submit" class="w-full rounded-lg bg-emerald-600 text-white py-1.5 text-xs font-bold shadow hover:bg-emerald-700">Recall</button>
+                                </form>
+                                <form action="{{ route('accounting.return.records', $ticket) }}" method="POST" class="flex-1">
+                                    @csrf
+                                    <button type="submit" onclick="return confirm('Send back to Records?')" class="w-full rounded-lg bg-red-600 text-white py-1.5 text-xs font-bold shadow hover:bg-red-700">Cancel</button>
+                                </form>
+                            </div>
+                        </div>
+                    @endforeach
+                </div>
+            </div>
+            @endif
 
         </div>
     </div>

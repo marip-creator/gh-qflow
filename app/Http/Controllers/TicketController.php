@@ -189,10 +189,16 @@ class TicketController extends Controller
         return back()->with('success', "Ticket {$ticket->display_number} placed on hold.");
     }
 
-    public function recallTicket(Ticket $ticket): RedirectResponse
+        public function recallTicket(Ticket $ticket): RedirectResponse
     {
-        // Converts 'held_records_intake' to 'at_records_intake'
+        // Safely convert 'held_records_intake' back to 'at_records_intake'
         $atStatus = str_replace('held_', 'at_', $ticket->status);
+
+        // Check if there is ALREADY someone at the window
+        if (Ticket::where('status', $atStatus)->exists()) {
+            return back()->with('error', 'Finish the current ticket at the window before recalling another one.');
+        }
+
         $ticket->status = $atStatus;
         $ticket->save();
 
