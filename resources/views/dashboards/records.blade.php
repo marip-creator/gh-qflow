@@ -189,7 +189,7 @@
                         <p class="text-xs text-slate-500 mb-6">Active ticket at release window</p>
 
                         @php $servingRelease = \App\Models\Ticket::where('status', 'at_release')->first(); @endphp
-                        @if($servingRelease)
+                            @if($servingRelease)
                             <div class="mb-6 rounded-xl bg-indigo-50 p-4 border border-indigo-100">
                                 <div class="flex items-center justify-between">
                                     <span class="text-xs font-bold uppercase tracking-wider text-indigo-600">Document for Release</span>
@@ -201,21 +201,23 @@
                                 </div>
                             </div>
 
-                            <div class="mt-3 flex gap-2">
-                            <!-- NEW: HOLD BUTTON -->
-                            <form action="{{ route('records.hold', $servingRelease) }}" method="POST" class="flex-1">
-                                @csrf
-                                <button type="submit" class="w-full rounded-xl bg-amber-100 text-amber-700 py-2 text-sm font-bold shadow-sm transition hover:bg-amber-200">
-                                    Put on Hold
-                                </button>
-                            </form>
+                            <div class="flex gap-2 mt-4">
+                                <!-- HOLD BUTTON -->
+                                <form action="{{ route('records.hold', $servingRelease) }}" method="POST" class="flex-1">
+                                    @csrf
+                                    <button type="submit" class="w-full rounded-xl bg-amber-100 text-amber-700 py-2.5 text-sm font-bold shadow-sm transition hover:bg-amber-200">
+                                        Put on Hold
+                                    </button>
+                                </form>
 
-                            <form action="{{ route('records.complete', $servingRelease) }}" method="POST">
-                                @csrf
-                                <button type="submit" class="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 px-5 py-3 text-sm font-bold text-white shadow transition hover:bg-emerald-700 focus:outline-none focus:ring-2 focus:ring-emerald-600 focus:ring-offset-2">
-                                    Mark as Released & Complete
-                                </button>
-                            </form>
+                                <!-- COMPLETE BUTTON -->
+                                <form action="{{ route('records.complete', $servingRelease) }}" method="POST" class="flex-1">
+                                    @csrf
+                                    <button type="submit" class="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 px-5 py-2.5 text-sm font-bold text-white shadow transition hover:bg-emerald-700">
+                                        Mark as Released
+                                    </button>
+                                </form>
+                            </div>
                         @else
                             <div class="flex flex-col items-center justify-center py-12 text-center">
                                 <div class="flex h-12 w-12 items-center justify-center rounded-xl bg-slate-100 text-slate-400 mb-3">
@@ -229,50 +231,81 @@
                 </div>
             </div>
 
-        </div>
-
             <!-- ========================================== -->
             <!-- SECTION 3: HELD TICKETS                    -->
             <!-- ========================================== -->
-            @php
-                $heldTickets = \App\Models\Ticket::whereIn('status', ['held_records_intake', 'held_release'])->get();
-            @endphp
-
-            @if($heldTickets->count() > 0)
             <h2 class="text-xl font-bold text-slate-800 mt-10 mb-4 border-b pb-2">Held Tickets (No-Show)</h2>
             
-            <div class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
-                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                    @foreach($heldTickets as $ticket)
-                        <div class="border border-amber-200 bg-amber-50 rounded-xl p-4 flex flex-col justify-between">
-                            <div>
-                                <div class="flex justify-between items-start">
-                                    <span class="font-mono font-bold text-amber-700 text-lg">{{ $ticket->display_number }}</span>
-                                    <span class="text-xs font-bold text-amber-600 uppercase tracking-wider">On Hold</span>
+            <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
+                
+                <!-- 3A. Held Intake Tickets -->
+                <div class="rounded-2xl border border-amber-200 bg-amber-50/50 p-6 shadow-sm">
+                    <h3 class="text-md font-bold text-amber-800 mb-4 flex items-center gap-2">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg>
+                        Held Intake
+                    </h3>
+                    <div class="space-y-3">
+                        @forelse($heldIntake as $ticket)
+                            <div class="border border-amber-200 bg-white rounded-xl p-4 flex flex-col justify-between">
+                                <div>
+                                    <div class="flex justify-between items-start">
+                                        <span class="font-mono font-bold text-amber-700 text-lg">{{ $ticket->display_number }}</span>
+                                        <span class="text-xs font-bold text-amber-600 uppercase tracking-wider bg-amber-100 px-2 py-1 rounded">Intake</span>
+                                    </div>
+                                    <p class="text-sm font-medium text-slate-800 mt-1">{{ $ticket->purpose }}</p>
+                                    <p class="text-xs text-slate-600 mt-1">Student: {{ $ticket->user->name ?? 'N/A' }}</p>
                                 </div>
-                                <p class="text-sm font-medium text-slate-800 mt-1">{{ $ticket->purpose }}</p>
-                                <p class="text-xs text-slate-600 mt-1">Student: {{ $ticket->user->name ?? 'N/A' }}</p>
+                                <div class="mt-4 flex gap-2">
+                                    <form action="{{ route('records.recall', $ticket) }}" method="POST" class="flex-1">
+                                        @csrf
+                                        <button type="submit" class="w-full rounded-lg bg-blue-600 text-white py-1.5 text-xs font-bold shadow hover:bg-blue-700">Recall</button>
+                                    </form>
+                                    <form action="{{ route('records.cancel', $ticket) }}" method="POST" class="flex-1">
+                                        @csrf
+                                        <button type="submit" onclick="return confirm('Cancel this held ticket?')" class="w-full rounded-lg bg-red-600 text-white py-1.5 text-xs font-bold shadow hover:bg-red-700">Cancel</button>
+                                    </form>
+                                </div>
                             </div>
+                        @empty
+                            <p class="text-amber-600/70 italic text-sm text-center py-6 border border-dashed border-amber-200 rounded-xl">No intake tickets on hold.</p>
+                        @endforelse
+                    </div>
+                </div>
 
-                            <div class="mt-4 flex gap-2">
-                                <form action="{{ route('records.recall', $ticket) }}" method="POST" class="flex-1">
-                                    @csrf
-                                    <button type="submit" class="w-full rounded-lg bg-blue-600 text-white py-1.5 text-xs font-bold shadow hover:bg-blue-700">
-                                        Recall
-                                    </button>
-                                </form>
-                                <form action="{{ route('records.cancel', $ticket) }}" method="POST" class="flex-1">
-                                    @csrf
-                                    <button type="submit" onclick="return confirm('Cancel this held ticket?')" class="w-full rounded-lg bg-red-600 text-white py-1.5 text-xs font-bold shadow hover:bg-red-700">
-                                        Cancel
-                                    </button>
-                                </form>
+                <!-- 3B. Held Release Tickets -->
+                <div class="rounded-2xl border border-amber-200 bg-amber-50/50 p-6 shadow-sm">
+                    <h3 class="text-md font-bold text-amber-800 mb-4 flex items-center gap-2">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg>
+                        Held Release
+                    </h3>
+                    <div class="space-y-3">
+                        @forelse($heldRelease as $ticket)
+                            <div class="border border-amber-200 bg-white rounded-xl p-4 flex flex-col justify-between">
+                                <div>
+                                    <div class="flex justify-between items-start">
+                                        <span class="font-mono font-bold text-indigo-700 text-lg">{{ $ticket->display_number }}</span>
+                                        <span class="text-xs font-bold text-indigo-600 uppercase tracking-wider bg-indigo-100 px-2 py-1 rounded">Release</span>
+                                    </div>
+                                    <p class="text-sm font-medium text-slate-800 mt-1">{{ $ticket->purpose }}</p>
+                                    <p class="text-xs text-slate-600 mt-1">Student: {{ $ticket->user->name ?? 'N/A' }}</p>
+                                </div>
+                                <div class="mt-4 flex gap-2">
+                                    <form action="{{ route('records.recall', $ticket) }}" method="POST" class="flex-1">
+                                        @csrf
+                                        <button type="submit" class="w-full rounded-lg bg-indigo-600 text-white py-1.5 text-xs font-bold shadow hover:bg-indigo-700">Recall</button>
+                                    </form>
+                                    <form action="{{ route('records.cancel', $ticket) }}" method="POST" class="flex-1">
+                                        @csrf
+                                        <button type="submit" onclick="return confirm('Cancel this held ticket?')" class="w-full rounded-lg bg-red-600 text-white py-1.5 text-xs font-bold shadow hover:bg-red-700">Cancel</button>
+                                    </form>
+                                </div>
                             </div>
-                        </div>
-                    @endforeach
+                        @empty
+                            <p class="text-amber-600/70 italic text-sm text-center py-6 border border-dashed border-amber-200 rounded-xl">No release tickets on hold.</p>
+                        @endforelse
+                    </div>
                 </div>
             </div>
-            @endif
-
+        </div>
     </div>
 </x-app-layout>

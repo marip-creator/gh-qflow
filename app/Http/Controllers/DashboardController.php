@@ -16,7 +16,11 @@ class DashboardController extends Controller
         $intakeQueue = Ticket::where('status', 'waiting_records_intake')->orderBy('created_at')->get();
         $releaseQueue = Ticket::where('status', 'waiting_release')->orderBy('updated_at')->get();
         
-        return view('dashboards.records', compact('intakeQueue', 'releaseQueue'));
+        // Add these two lines:
+        $heldIntake = Ticket::where('status', 'held_records_intake')->get();
+        $heldRelease = Ticket::where('status', 'held_release')->get();
+
+        return view('dashboards.records', compact('intakeQueue', 'releaseQueue', 'heldIntake', 'heldRelease'));
     }
 
     public function accounting() {
