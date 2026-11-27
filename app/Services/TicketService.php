@@ -117,10 +117,68 @@ class TicketService
         });
     }
 
-    public function cancelTicket(Ticket $ticket, string $reason): Ticket
+    
+    public function cancelTicket(Ticket $ticket, string $reason = 'Cancelled'): Ticket
     {
-        return $this->forwardTicket($ticket, 'cancelled', $ticket->currentStationId(), $reason);
+        return DB::transaction(function () use ($ticket, $reason) {
+
+            $ticket = Ticket::whereKey($ticket->id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            // Block cancellation if payment has been recorded.
+            $isPaid = $ticket->payment_status === 'paid'
+                || (bool) ($ticket->is_paid ?? false);
+
+            if ($isPaid) {
+                throw new InvalidArgumentException(
+                    'This ticket cannot be cancelled because payment has already been recorded.'
+                );
+            }
+
+            // Allow pending, waiting, currently serving, and held tickets.
+            $status = $ticket->status;
+
+            $isCancellable =
+                $status === 'pending'
+                || str_starts_with($status, 'waiting_')
+                || str_starts_with($status, 'at_')
+                || str_starts_with($status, 'held_');
+
+            if (!$isCancellable) {
+                throw new InvalidArgumentException(
+                    'This ticket can no longer be cancelled.'
+                );
+            }
+
+            // Preserve the station associated with the ticket.
+            $stationId = $ticket->currentStationId();
+
+            $ticket->update([
+                'status' => 'cancelled',
+            ]);
+
+            $actor = Auth::user();
+
+            $isStaff = $actor && in_array($actor->role, [
+                'records',
+                'accounting',
+                'cashier',
+                'admin',
+            ], true);
+
+            TicketLog::create([
+                'ticket_id'  => $ticket->id,
+                'station_id' => $stationId,
+                'staff_id'   => $isStaff ? $actor->id : null,
+                'action'     => 'cancelled',
+                'notes'      => $reason,
+            ]);
+
+            return $ticket->fresh();
+        });
     }
+
 
     public function updateStatus(Ticket $ticket, string $newStatus, ?string $notes = null): Ticket
     {

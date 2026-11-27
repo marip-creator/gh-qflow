@@ -1,3 +1,4 @@
+
 <?php
 
 namespace App\Services;
@@ -43,12 +44,14 @@ class ChatbotService
             $matched = true;
         } else {
             [$bestFaq, $bestScore] = $this->findBestFaq($cleanMessage);
+
             if ($bestFaq && $bestScore >= 1) {
                 $reply = $bestFaq->answer;
                 $matchedFaqId = $bestFaq->id;
                 $matched = true;
             } else {
                 $reply = 'I could not find a matching answer in the QFlow FAQ yet. Try asking about TOR fees, payment processing, or office hours. You can also submit a ticket for assistance.';
+
                 if (in_array($role, ['student', 'parent', 'alumni', 'teacher'], true)) {
                     $actions[] = ['label' => 'Open ticket form', 'url' => route('tickets.create')];
                 } elseif (! Auth::check()) {
@@ -62,6 +65,7 @@ class ChatbotService
             'user_message' => $message,
             'matched_faq_id' => $matchedFaqId,
             'bot_response' => $reply,
+            'review_status' => $matchedFaqId !== null ? null : 'pending',
         ]);
 
         return [
@@ -108,6 +112,7 @@ class ChatbotService
     {
         $value = Str::lower(Str::ascii(trim($value)));
         $value = preg_replace('/[^a-z0-9\s]/', ' ', $value) ?? $value;
+
         return trim(preg_replace('/\s+/', ' ', $value) ?? $value);
     }
 
@@ -115,10 +120,12 @@ class ChatbotService
     {
         foreach ($phrases as $phrase) {
             $phrase = $this->normalize($phrase);
+
             if ($message === $phrase || Str::startsWith($message, $phrase . ' ')) {
                 return true;
             }
         }
+
         return false;
     }
 

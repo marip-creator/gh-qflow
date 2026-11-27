@@ -1,3 +1,4 @@
+
 <?php
 
 use Illuminate\Foundation\Application;
@@ -11,9 +12,15 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-         $middleware->alias([
+        $middleware->alias([
             'role' => \App\Http\Middleware\CheckRole::class,
         ]);
+
+        // Enforce account activation for authenticated web sessions.
+        $middleware->appendToGroup(
+            'web',
+            \App\Http\Middleware\EnsureUserIsActive::class
+        );
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         //

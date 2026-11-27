@@ -28,6 +28,11 @@
                 'pattern' => 'admin.stations*',
             ],
             [
+                'label' => 'FAQ Management',
+                'route' => 'admin.faqs',
+                'pattern' => 'admin.faqs*',
+            ],
+            [
                 'label' => 'Reports & Logs',
                 'route' => 'admin.reports',
                 'pattern' => 'admin.reports*',

@@ -4,29 +4,34 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Ticket;
-use App\Models\Station;
+use App\Models\ChatbotLog;
 
 class DashboardController extends Controller
 {
-        public function index()
+    public function index()
     {
         $today = now()->toDateString();
 
-        // 1. Total created today
+        // Total created today
         $totalToday = Ticket::whereDate('created_at', $today)->count();
-        
-        // 2. Completed/Cancelled TODAY (Filter by updated_at since that's when the status changed)
-        $completedToday = Ticket::where('status', 'completed')->whereDate('updated_at', $today)->count();
-        $cancelledToday = Ticket::where('status', 'cancelled')->whereDate('updated_at', $today)->count();
-        
-        // 3. Active Now = Any ticket currently in the system (no date filter)
-        $activeNow = Ticket::where(function($query) {
+
+        // Completed/Cancelled today
+        $completedToday = Ticket::where('status', 'completed')
+            ->whereDate('updated_at', $today)
+            ->count();
+
+        $cancelledToday = Ticket::where('status', 'cancelled')
+            ->whereDate('updated_at', $today)
+            ->count();
+
+        // Active tickets
+        $activeNow = Ticket::where(function ($query) {
             $query->where('status', 'like', 'waiting_%')
-                  ->orWhere('status', 'like', 'at_%')
-                  ->orWhere('status', 'like', 'held_%');
+                ->orWhere('status', 'like', 'at_%')
+                ->orWhere('status', 'like', 'held_%');
         })->count();
 
-        // 4. Station Load
+        // Station load
         $stationLoad = [
             'records' => Ticket::where('status', 'waiting_records_intake')->count(),
             'accounting' => Ticket::where('status', 'waiting_accounting')->count(),
@@ -34,6 +39,22 @@ class DashboardController extends Controller
             'release' => Ticket::where('status', 'waiting_release')->count(),
         ];
 
-        return view('admin.dashboard', compact('totalToday', 'completedToday', 'cancelledToday', 'activeNow', 'stationLoad'));
+        // Latest unanswered chatbot questions
+        $unansweredQuestions = ChatbotLog::whereNull('matched_faq_id')
+            ->latest()
+            ->take(10)
+            ->get();
+
+        $unansweredCount = ChatbotLog::whereNull('matched_faq_id')->count();
+
+        return view('admin.dashboard', compact(
+            'totalToday',
+            'completedToday',
+            'cancelledToday',
+            'activeNow',
+            'stationLoad',
+            'unansweredQuestions',
+            'unansweredCount'
+        ));
     }
 }

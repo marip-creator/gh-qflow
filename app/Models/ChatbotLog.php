@@ -11,6 +11,7 @@ class ChatbotLog extends Model
         'user_message',
         'matched_faq_id',
         'bot_response',
+        'review_status',
     ];
 
     public function faq()
