@@ -35,7 +35,6 @@ class RegisteredUserController extends Controller
             'contact_number' => ['nullable', 'string', 'max:20'],
             'email' => ['required', 'string', 'lowercase', 'email', 'max:255', 'unique:'.User::class],
             'password' => ['required', 'confirmed', Rules\Password::defaults()],
-            'role' => ['required', 'in:student,parent,alumni,teacher'],  // 👈 whitelist
         ]);
 
         $user = User::create([
@@ -43,7 +42,7 @@ class RegisteredUserController extends Controller
             'contact_number' => $request->contact_number,
             'email' => $request->email,
             'password' => Hash::make($request->password),
-            'role' => $request->role,  // 👈 accept from form
+            'role' => 'student',
         ]);
 
         event(new Registered($user));

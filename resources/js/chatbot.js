@@ -3,15 +3,22 @@ window.chatbot = function chatbot(config = {}) {
         open: false,
         message: '',
         typing: false,
+
         endpoint: config.endpoint || '/api/chatbot',
-        csrfToken: config.csrfToken || document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || '',
+        csrfToken: config.csrfToken ||
+            document.querySelector('meta[name="csrf-token"]')
+                ?.getAttribute('content') || '',
 
         getMessagesContainer() {
-            return this.$el?.querySelector('[data-chat-messages]') || document.querySelector('[data-chat-messages]');
+            return this.$el?.querySelector('[data-chat-messages]')
+                || document.querySelector('[data-chat-messages]');
         },
 
-        sendMessage() {
-            const trimmed = this.message.trim();
+        sendMessage(value = null) {
+            const trimmed = (
+                typeof value === 'string' ? value : this.message
+            ).trim();
+
             if (!trimmed || this.typing) return;
 
             this.appendMessage(trimmed, 'user');
@@ -28,48 +35,74 @@ window.chatbot = function chatbot(config = {}) {
                 body: JSON.stringify({ message: trimmed }),
             })
                 .then(async (res) => {
-                    const data = await res.json().catch(() => ({}));
+                    const data = await res.json()
+                        .catch(() => ({}));
+
                     if (!res.ok) {
-                        throw new Error(data.message || `Request failed (${res.status})`);
+                        throw new Error(
+                            data.message || `Request failed (${res.status})`
+                        );
                     }
+
                     return data;
                 })
                 .then((data) => {
                     this.hideTyping();
-                    this.appendMessage(data.reply ?? 'No reply received.', 'bot');
 
-                    if (!data.matched && Array.isArray(data.fallback) && data.fallback.length > 0) {
-                        this.appendButtons(data.fallback);
+                    this.appendMessage(
+                        data.reply ?? 'No reply received.',
+                        'bot'
+                    );
+
+                    if (Array.isArray(data.actions)) {
+                        this.appendActions(data.actions);
+                    }
+
+                    if (Array.isArray(data.quick_replies)) {
+                        this.appendQuickReplies(data.quick_replies);
                     }
                 })
                 .catch((err) => {
                     this.hideTyping();
-                    this.appendMessage(`Couldn't reach assistant (${err.message}).`, 'bot');
+
+                    this.appendMessage(
+                        'The assistant is temporarily unavailable. ' +
+                        'Please try again shortly.',
+                        'bot'
+                    );
+
+                    console.error('QFlow chatbot error:', err);
                 });
         },
 
         showTyping() {
             this.typing = true;
-            const msgDiv = this.getMessagesContainer();
-            if (!msgDiv || msgDiv.querySelector('[data-chat-typing]')) return;
 
-            const typingEl = document.createElement('div');
-            typingEl.setAttribute('data-chat-typing', 'true');
-            typingEl.className = 'bg-gray-200 text-gray-600 italic p-2 rounded-lg text-xs w-fit';
-            typingEl.innerText = 'Typing...';
-            msgDiv.appendChild(typingEl);
-            msgDiv.scrollTop = msgDiv.scrollHeight;
+            const container = this.getMessagesContainer();
+            if (!container) return;
+
+            const element = document.createElement('div');
+            element.dataset.chatTyping = 'true';
+            element.className =
+                'bg-gray-200 text-gray-600 italic ' +
+                'p-2 rounded-lg text-xs w-fit';
+
+            element.textContent = 'Typing...';
+            container.appendChild(element);
+            this.scrollToBottom();
         },
 
         hideTyping() {
             this.typing = false;
-            const msgDiv = this.getMessagesContainer();
-            msgDiv?.querySelector('[data-chat-typing]')?.remove();
+
+            this.getMessagesContainer()
+                ?.querySelector('[data-chat-typing]')
+                ?.remove();
         },
 
         appendMessage(text, type) {
-            const msgDiv = this.getMessagesContainer();
-            if (!msgDiv) return;
+            const container = this.getMessagesContainer();
+            if (!container) return;
 
             const isUser = type === 'user';
 
@@ -79,33 +112,100 @@ window.chatbot = function chatbot(config = {}) {
                 : 'flex justify-start';
 
             const bubble = document.createElement('div');
+
             bubble.className = isUser
-                ? 'bg-blue-600 text-white px-3 py-2 rounded-2xl rounded-tr-sm text-sm max-w-[80%] break-words shadow-sm'
-                : 'bg-gray-200 text-gray-800 px-3 py-2 rounded-2xl rounded-tl-sm text-sm max-w-[80%] break-words';
-            bubble.innerText = text;
+                ? 'bg-blue-600 text-white px-3 py-2 ' +
+                  'rounded-2xl rounded-tr-sm text-sm ' +
+                  'max-w-[90%] break-words shadow-sm whitespace-pre-line'
+                : 'bg-gray-200 text-gray-800 px-3 py-2 ' +
+                  'rounded-2xl rounded-tl-sm text-sm ' +
+                  'max-w-[90%] break-words whitespace-pre-line';
+
+            bubble.textContent = text;
 
             row.appendChild(bubble);
-            msgDiv.appendChild(row);
-            msgDiv.scrollTop = msgDiv.scrollHeight;
+            container.appendChild(row);
+
+            this.scrollToBottom();
         },
 
-        appendButtons(buttons) {
-            const msgDiv = this.getMessagesContainer();
-            if (!msgDiv) return;
+        appendActions(actions) {
+            const container = this.getMessagesContainer();
+            if (!container) return;
 
-            const btnContainer = document.createElement('div');
-            btnContainer.className = 'flex flex-col gap-2 mt-2';
+            const wrapper = document.createElement('div');
+            wrapper.className = 'flex flex-wrap gap-2';
 
-            buttons.forEach((btn) => {
-                const a = document.createElement('a');
-                a.href = btn.action || '#';
-                a.innerText = btn.label || 'Action';
-                a.className = 'bg-white border border-blue-500 text-blue-600 text-xs px-3 py-1.5 rounded hover:bg-blue-50 text-center transition';
-                btnContainer.appendChild(a);
+            actions.forEach((action) => {
+                if (!action.url) return;
+
+                const link = document.createElement('a');
+                link.href = action.url;
+                link.textContent = action.label || 'Open page';
+
+                link.className =
+                    'inline-flex items-center justify-center ' +
+                    'min-h-11 px-3 py-2 rounded-lg ' +
+                    'border border-blue-600 bg-white ' +
+                    'text-blue-700 text-xs font-medium ' +
+                    'hover:bg-blue-50 transition';
+
+                wrapper.appendChild(link);
             });
 
-            msgDiv.appendChild(btnContainer);
-            msgDiv.scrollTop = msgDiv.scrollHeight;
+            if (wrapper.children.length > 0) {
+                container.appendChild(wrapper);
+                this.scrollToBottom();
+            }
+        },
+
+        appendQuickReplies(replies) {
+            const container = this.getMessagesContainer();
+            if (!container || replies.length === 0) return;
+
+            // Remove old quick replies so only the latest menu
+            // remains interactive.
+            container.querySelectorAll(
+                '[data-chat-quick-replies]'
+            ).forEach((element) => element.remove());
+
+            const wrapper = document.createElement('div');
+            wrapper.dataset.chatQuickReplies = 'true';
+            wrapper.className = 'flex flex-wrap gap-2';
+
+            replies.forEach((reply) => {
+                if (!reply.message) return;
+
+                const button = document.createElement('button');
+                button.type = 'button';
+                button.textContent = reply.label || 'Ask';
+
+                button.className =
+                    'min-h-11 px-3 py-2 rounded-lg ' +
+                    'border border-blue-500 bg-white ' +
+                    'text-blue-700 text-xs font-medium ' +
+                    'hover:bg-blue-50 transition';
+
+                button.addEventListener('click', () => {
+                    if (this.typing) return;
+                    this.sendMessage(reply.message);
+                });
+
+                wrapper.appendChild(button);
+            });
+
+            if (wrapper.children.length > 0) {
+                container.appendChild(wrapper);
+                this.scrollToBottom();
+            }
+        },
+
+        scrollToBottom() {
+            const container = this.getMessagesContainer();
+
+            if (container) {
+                container.scrollTop = container.scrollHeight;
+            }
         },
     };
 };
