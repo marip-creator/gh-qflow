@@ -6,6 +6,7 @@ use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
 use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Admin\StationController;
 use App\Http\Controllers\Admin\ReportController;
+use App\Http\Controllers\Admin\FAQController;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\TicketController;
@@ -93,6 +94,18 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->group(function () {
     // Reports & Logs
     Route::get('/reports', [ReportController::class, 'index'])->name('admin.reports');
     Route::get('/reports/export', [ReportController::class, 'exportCsv'])->name('admin.reports.csv');
+    // FAQ Management
+    Route::get('/faqs', [FAQController::class, 'index'])->name('admin.faqs');
+
+    Route::post('/faqs', [FAQController::class, 'store'])->name('admin.faqs.store');
+
+    Route::put('/faqs/{faq}', [FAQController::class, 'update'])->name('admin.faqs.update');
+
+    Route::post('/faqs/{faq}/toggle', [FAQController::class, 'toggle'])->name('admin.faqs.toggle');
+
+    Route::post('/faqs/unanswered/{log}/convert', [FAQController::class, 'convert'])->name('admin.faqs.convert');
+
+    Route::post('/faqs/unanswered/{log}/dismiss', [FAQController::class, 'dismiss'])->name('admin.faqs.dismiss');
 });
 
 // 6. PUBLIC ROUTES

@@ -68,6 +68,55 @@
         </div>
     </div>
 
+
+    <div class="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
+            <div>
+                <h2 class="text-base font-bold text-slate-900">
+                    Unanswered Chatbot Questions
+                </h2>
+                <p class="text-xs text-slate-500 mt-1">
+                    Questions that did not match an existing FAQ.
+                </p>
+            </div>
+
+            <span class="rounded-full bg-amber-100 px-3 py-1 text-xs font-bold text-amber-800">
+                {{ $unansweredCount ?? 0 }} Unmatched
+            </span>
+        </div>
+
+        @forelse ($unansweredQuestions as $question)
+            <div class="border-b border-slate-100 py-4 last:border-0">
+                <div class="flex flex-wrap justify-between gap-2 mb-2">
+                    <span class="text-xs font-semibold text-slate-500">
+                        Question #{{ $question->id }}
+                    </span>
+
+                    <span class="text-xs text-slate-400">
+                        {{ $question->created_at->format('M d, Y h:i A') }}
+                    </span>
+                </div>
+
+                <p class="text-sm font-medium text-slate-800">
+                    {{ $question->user_message }}
+                </p>
+
+                <p class="text-xs text-slate-500 mt-2">
+                    Bot response: {{ $question->bot_response }}
+                </p>
+            </div>
+        @empty
+            <div class="rounded-lg bg-slate-50 p-6 text-center">
+                <p class="text-sm font-semibold text-slate-700">
+                    No unanswered questions
+                </p>
+                <p class="text-xs text-slate-500 mt-1">
+                    All recorded questions matched an existing FAQ.
+                </p>
+            </div>
+        @endforelse
+    </div>
+
     <div class="flex flex-wrap gap-3">
         <a
             href="{{ route('admin.users') }}"
