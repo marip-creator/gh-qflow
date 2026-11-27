@@ -3,20 +3,23 @@
 namespace App\Http\Controllers;
 
 use App\Services\ChatbotService;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 class ChatbotController extends Controller
 {
-    public function __construct(protected ChatbotService $chatbotService) {}
-
-    public function ask(Request $request)
+    public function __construct(protected ChatbotService $chatbotService)
     {
-        $request->validate([
-            'message' => 'required|string|max:500'
+    }
+
+    public function ask(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'message' => ['required', 'string', 'min:1', 'max:500'],
         ]);
 
-        $response = $this->chatbotService->ask($request->message);
-
-        return response()->json($response);
+        return response()->json(
+            $this->chatbotService->ask($validated['message'])
+        );
     }
 }
