@@ -33,6 +33,18 @@
                     </div>
                 </div>
 
+                @if ($ticket->status === 'cancelled')
+                    <div class="mb-6 rounded-xl border border-red-200 bg-red-50 p-4">
+                        <div class="font-bold text-red-800">
+                            Ticket Cancelled
+                        </div>
+                        <p class="mt-1 text-sm text-red-700">
+                            This ticket has been cancelled and is no longer
+                            part of the active queue.
+                        </p>
+                    </div>
+                @endif
+
                 {{-- Horizontal Progress Stepper --}}
                 @php
                     $steps = [
@@ -86,6 +98,34 @@
                     </div>
                 </div>
             </div>
+
+            @if (
+                $ticket->user_id === auth()->id() &&
+                $ticket->payment_status !== 'paid' &&
+                (
+                    $ticket->status === 'pending' ||
+                    str_starts_with($ticket->status, 'waiting_') ||
+                    str_starts_with($ticket->status, 'at_') ||
+                    str_starts_with($ticket->status, 'held_')
+                )
+            )
+                <div class="mt-6 border-t border-slate-100 pt-5">
+                    <form
+                        action="{{ route('tickets.cancel', $ticket) }}"
+                        method="POST"
+                        onsubmit="return confirm('Are you sure you want to cancel this ticket? This action cannot be undone.');"
+                    >
+                        @csrf
+
+                        <button
+                            type="submit"
+                            class="rounded-lg bg-red-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-red-700 transition"
+                        >
+                            Cancel Ticket
+                        </button>
+                    </form>
+                </div>
+            @endif
 
             {{-- Financial & Payment Info Card --}}
             @php

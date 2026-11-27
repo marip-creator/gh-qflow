@@ -39,6 +39,7 @@ Route::middleware(['auth', 'role:student,parent,alumni,teacher'])->group(functio
     Route::get('/dashboard', [DashboardController::class, 'student'])->name('dashboard');
     Route::get('/tickets/create', [TicketController::class, 'create'])->name('tickets.create');
     Route::post('/tickets', [TicketController::class, 'store'])->name('tickets.store');
+    Route::post('/tickets/{ticket}/cancel',[TicketController::class, 'cancelOwnTicket'])->name('tickets.cancel');
 });
 
 // 2. RECORDS DASHBOARD

@@ -10,6 +10,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\View\View;
+use InvalidArgumentException;
 
 class TicketController extends Controller
 {
@@ -82,11 +83,36 @@ class TicketController extends Controller
         return back()->with('success', "Ticket " . ($ticket->display_number ?? $ticket->ticket_number) . " forwarded to Accounting with fee ₱{$request->amount_due}.");
     }
 
-    public function cancelTicket(Ticket $ticket): RedirectResponse
+    public function cancelTicket(Ticket $ticket): RedirectResponse{
+        try {
+            $this->ticketService->cancelTicket(
+                $ticket,
+                'Cancelled by staff: ' . Auth::user()->name
+            );
+
+            return back()->with('success', 'Ticket successfully cancelled.');
+
+        } catch (InvalidArgumentException $e) {
+            return back()->with('error', $e->getMessage());
+        }
+    }
+    
+    public function cancelOwnTicket(Request $request, Ticket $ticket): RedirectResponse
     {
-        $ticket->status = 'cancelled';
-        $ticket->save();
-        return back()->with('success', "Ticket " . ($ticket->display_number ?? $ticket->ticket_number) . " has been cancelled.");
+        // Students may only cancel their own tickets.
+        abort_unless($ticket->user_id === $request->user()->id, 403);
+
+        try {
+            $this->ticketService->cancelTicket(
+                $ticket,
+                'Cancelled by requester: ' . $request->user()->name
+            );
+
+            return back()->with('success', 'Your ticket has been successfully cancelled.');
+
+        } catch (InvalidArgumentException $e) {
+            return back()->with('error', $e->getMessage());
+        }
     }
 
     public function callRelease(Request $request): RedirectResponse
@@ -132,6 +158,7 @@ class TicketController extends Controller
         ]);
 
         $ticket->status = 'waiting_release';
+        $ticket->payment_status = 'paid';
 
         if (Schema::hasColumn('tickets', 'payment_method')) {
             $ticket->payment_method = $request->payment_method;
