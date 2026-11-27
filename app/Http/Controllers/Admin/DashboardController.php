@@ -12,10 +12,10 @@ class DashboardController extends Controller
     {
         $today = now()->toDateString();
 
-        // Total created today
+        // Total tickets created today
         $totalToday = Ticket::whereDate('created_at', $today)->count();
 
-        // Completed/Cancelled today
+        // Completed and cancelled tickets today
         $completedToday = Ticket::where('status', 'completed')
             ->whereDate('updated_at', $today)
             ->count();
@@ -24,14 +24,15 @@ class DashboardController extends Controller
             ->whereDate('updated_at', $today)
             ->count();
 
-        // Active tickets
+        // Tickets currently active in the queue
         $activeNow = Ticket::where(function ($query) {
             $query->where('status', 'like', 'waiting_%')
                 ->orWhere('status', 'like', 'at_%')
                 ->orWhere('status', 'like', 'held_%');
         })->count();
 
-        // Station load
+        // Current waiting workload
+        // Release is handled by Records staff at the same counter.
         $stationLoad = [
             'records' => Ticket::where('status', 'waiting_records_intake')->count(),
             'accounting' => Ticket::where('status', 'waiting_accounting')->count(),
@@ -39,13 +40,15 @@ class DashboardController extends Controller
             'release' => Ticket::where('status', 'waiting_release')->count(),
         ];
 
-        // Latest unanswered chatbot questions
-        $unansweredQuestions = ChatbotLog::whereNull('matched_faq_id')
-            ->latest()
-            ->take(10)
+        // Only questions awaiting administrator review
+        $unansweredQuestions = ChatbotLog::where('review_status', 'pending')
+            ->latest('created_at')
+            ->take(5)
             ->get();
 
-        $unansweredCount = ChatbotLog::whereNull('matched_faq_id')->count();
+        // Total pending questions, not all unmatched chatbot logs
+        $unansweredCount = ChatbotLog::where('review_status', 'pending')
+            ->count();
 
         return view('admin.dashboard', compact(
             'totalToday',

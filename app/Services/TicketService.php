@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\QueueSequence;
+use App\Models\Station;
 use App\Models\Ticket;
 use App\Models\TicketLog;
 use App\Models\User;
@@ -78,6 +79,41 @@ class TicketService
         });
     }
 
+    public function assertStationAccess(int $stationId): void
+    {
+        $user = Auth::user();
+
+        abort_unless($user, 403, 'Authentication is required.');
+
+        $station = Station::findOrFail($stationId);
+
+        abort_unless(
+            $station->is_active,
+            403,
+            'This station is currently inactive and cannot process tickets.'
+        );
+
+        // Administrators may supervise any active station.
+        if ($user->role === 'admin') {
+            return;
+        }
+
+        $requiredRole = match ($stationId) {
+            1 => 'records',
+            2 => 'accounting',
+            3 => 'cashier',
+            default => null,
+        };
+
+        abort_unless(
+            $requiredRole !== null
+                && $user->role === $requiredRole
+                && (int) $user->station_id === $stationId,
+            403,
+            'You are not assigned to this station.'
+        );
+    }
+
     public function forwardTicket(
         Ticket $ticket,
         string $nextStatus,
@@ -85,17 +121,26 @@ class TicketService
         ?string $notes = null,
         ?int $windowId = null
     ): Ticket {
-        if (!$this->isValidTransition($ticket->status, $nextStatus)) {
-            throw new InvalidArgumentException(
-                "Invalid transition: {$ticket->status} → {$nextStatus}"
-            );
-        }
-
         return DB::transaction(function () use ($ticket, $nextStatus, $stationId, $notes, $windowId) {
+            $lockedTicket = Ticket::whereKey($ticket->id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            $operatingStationId = $stationId ?? $lockedTicket->currentStationId();
+
+            if ($operatingStationId !== null) {
+                $this->assertStationAccess($operatingStationId);
+            }
+
+            if (!$this->isValidTransition($lockedTicket->status, $nextStatus)) {
+                throw new InvalidArgumentException(
+                    "Invalid transition: {$lockedTicket->status} → {$nextStatus}"
+                );
+            }
+
             $update = ['status' => $nextStatus];
 
-            // Set called_at if moving to an 'at_' state for the first time
-            if (str_starts_with($nextStatus, 'at_') && is_null($ticket->called_at)) {
+            if (str_starts_with($nextStatus, 'at_')) {
                 $update['called_at'] = now();
             }
 
@@ -103,17 +148,17 @@ class TicketService
                 $update['window_id'] = $windowId;
             }
 
-            $ticket->update($update);
+            $lockedTicket->update($update);
 
             TicketLog::create([
-                'ticket_id'  => $ticket->id,
-                'station_id' => $stationId,
+                'ticket_id'  => $lockedTicket->id,
+                'station_id' => $operatingStationId,
                 'staff_id'   => Auth::id(),
                 'action'     => $nextStatus,
                 'notes'      => $notes,
             ]);
 
-            return $ticket->fresh();
+            return $lockedTicket->fresh();
         });
     }
 
@@ -151,13 +196,9 @@ class TicketService
                 );
             }
 
-            // Preserve the station associated with the ticket.
+            // Preserve the station associated with the ticket and enforce
+            // station access when a staff member performs the cancellation.
             $stationId = $ticket->currentStationId();
-
-            $ticket->update([
-                'status' => 'cancelled',
-            ]);
-
             $actor = Auth::user();
 
             $isStaff = $actor && in_array($actor->role, [
@@ -166,6 +207,14 @@ class TicketService
                 'cashier',
                 'admin',
             ], true);
+
+            if ($isStaff && $stationId !== null) {
+                $this->assertStationAccess($stationId);
+            }
+
+            $ticket->update([
+                'status' => 'cancelled',
+            ]);
 
             TicketLog::create([
                 'ticket_id'  => $ticket->id,
