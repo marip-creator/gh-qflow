@@ -48,6 +48,7 @@ class ChatbotService
             'user_message' => $message,
             'matched_faq_id' => $isMatched ? $bestMatch->id : null,
             'bot_response' => $reply,
+            'review_status' => $isMatched ? null : 'pending',
         ]);
 
         // 6. Return response
