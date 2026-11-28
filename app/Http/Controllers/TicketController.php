@@ -63,6 +63,9 @@ class TicketController extends Controller
         $ticket = Ticket::where('status', 'waiting_records_intake')->orderBy('created_at')->first();
         if ($ticket) {
             $ticket->status = 'at_records_intake';
+            if (Schema::hasColumn('tickets', 'window_id')) {
+                $ticket->window_id = $request->input('window_id', 1);
+            }
             $ticket->save();
             return back()->with('success', "Called ticket " . ($ticket->display_number ?? $ticket->ticket_number) . " to Intake.");
         }
@@ -98,6 +101,9 @@ class TicketController extends Controller
         $ticket = Ticket::where('status', 'waiting_release')->orderBy('updated_at')->first();
         if ($ticket) {
             $ticket->status = 'at_release';
+            if (Schema::hasColumn('tickets', 'window_id')) {
+                $ticket->window_id = $request->input('window_id', 1);
+            }
             $ticket->save();
             return back()->with('success', "Called ticket " . ($ticket->display_number ?? $ticket->ticket_number) . " to Release window.");
         }
@@ -113,16 +119,19 @@ class TicketController extends Controller
 
     // --- CASHIER STATION ACTIONS ---
     public function callCashier(Request $request): RedirectResponse
-{
-    $ticket = Ticket::where('status', 'waiting_cashier')->orderBy('updated_at')->first();
-    if ($ticket) {
-        $ticket->status = 'at_cashier';
-        $ticket->window_id = $request->input('window_id', 1);
-        $ticket->save();
-        return back()->with('success', "Called ticket {$ticket->ticket_number} to Cashier window.");
+    {
+        $ticket = Ticket::where('status', 'waiting_cashier')->orderBy('updated_at')->first();
+        if ($ticket) {
+            $ticket->status = 'at_cashier';
+            if (Schema::hasColumn('tickets', 'window_id')) {
+                $ticket->window_id = $request->input('window_id', 1);
+            }
+            $ticket->save();
+            $ticketLabel = $ticket->display_number ?? $ticket->ticket_number;
+            return back()->with('success', "Called ticket {$ticketLabel} to Cashier window.");
+        }
+        return back()->with('error', 'No tickets waiting in payment queue.');
     }
-    return back()->with('error', 'No tickets waiting in payment queue.');
-}
 
     public function pay(Request $request, Ticket $ticket): RedirectResponse
     {
@@ -158,6 +167,9 @@ class TicketController extends Controller
         $ticket = Ticket::where('status', 'waiting_accounting')->orderBy('updated_at')->first();
         if ($ticket) {
             $ticket->status = 'at_accounting';
+            if (Schema::hasColumn('tickets', 'window_id')) {
+                $ticket->window_id = $request->input('window_id', 1);
+            }
             $ticket->save();
             return back()->with('success', "Called ticket " . ($ticket->display_number ?? $ticket->ticket_number) . " to Accounting.");
         }

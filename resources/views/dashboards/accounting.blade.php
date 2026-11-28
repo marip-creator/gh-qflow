@@ -1,74 +1,26 @@
 <x-app-layout>
-    <x-slot name="header"><h2 class="font-semibold text-xl text-gray-800">Accounting Dashboard</h2></x-slot>
-    <div class="py-6 max-w-7xl mx-auto sm:px-6 lg:px-8 space-y-6">
-        
-        @if(session('success')) <div class="bg-green-100 text-green-800 p-3 rounded shadow-sm">{{ session('success') }}</div> @endif
-        @if(session('error')) <div class="bg-red-100 text-red-800 p-3 rounded shadow-sm">{{ session('error') }}</div> @endif
+    <x-slot name="header">
+        <h2 class="font-semibold text-xl text-gray-800">Accounting Dashboard</h2>
+    </x-slot>
 
-        <!-- Accounting Queue -->
-        <div class="bg-white p-6 rounded-lg shadow">
-            <div class="flex justify-between items-center mb-4">
-                <h3 class="text-lg font-bold text-slate-800">Accounting Queue (Waiting)</h3>
-                <form action="{{ route('accounting.call') }}" method="POST">
-                    @csrf 
-                    <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold px-4 py-2 rounded shadow transition">Call Next</button>
-                </form>
-            </div>
-            <ul class="space-y-2 max-h-60 overflow-y-auto">
-                @forelse($queue as $ticket)
-                    <li class="border p-3 rounded flex justify-between items-center bg-gray-50">
-                        <div>
-                            <span class="font-mono font-bold text-blue-600">{{ $ticket->display_number }}</span> - {{ $ticket->purpose }} 
-                            <span class="text-xs text-slate-500 block">Fee: ₱{{ number_format($ticket->amount_due ?? 0, 2) }}</span>
-                        </div>
-                    </li>
-                @empty
-                    <li class="text-gray-500 italic text-sm">No tickets waiting in accounting.</li>
-                @endforelse
-            </ul>
-        </div>
+    @php
+        $serving = \App\Models\Ticket::where('status', 'at_accounting')->first();
+        $defaultWindow = old('window_id', Auth::user()->window_id ?? 1);
+    @endphp
 
-        <!-- Currently Serving -->
-        <div class="bg-white p-6 rounded-lg shadow border-2 border-blue-500">
-            <h3 class="text-lg font-bold mb-3 text-slate-800">Currently Serving</h3>
-            @php $serving = \App\Models\Ticket::where('status', 'at_accounting')->first(); @endphp
-            @if($serving)
-                <div class="text-3xl font-mono font-extrabold text-blue-600 mb-2">{{ $serving->display_number }}</div>
-                <p class="text-xs text-slate-600 mb-4">Purpose: <span class="font-semibold">{{ $serving->purpose }}</span> | Fee: <span class="font-semibold text-slate-900">₱{{ number_format($serving->amount_due ?? 0, 2) }}</span></p>
-                
-                <div class="flex flex-wrap items-center gap-3 pt-3 border-t border-slate-100">
-                    {{-- Sign & Forward to Cashier --}}
-                    <form action="{{ route('accounting.forward', $serving) }}" method="POST">
-                        @csrf 
-                        <button type="submit" class="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded text-sm font-semibold transition">
-                            Sign & Forward to Cashier
-                        </button>
-                    </form>
-
-                    {{-- Return to Records --}}
-                    <form action="{{ route('accounting.return', $serving) }}" method="POST" onsubmit="return confirm('Return this ticket back to Records?');">
-                        @csrf 
-                        <button type="submit" class="bg-amber-600 hover:bg-amber-700 text-white px-4 py-2 rounded text-sm font-semibold transition">
-                            Return to Records
-                        </button>
-                    </form>
-                </div>
-            @else
-                <p class="text-gray-500 italic text-sm">No one currently at window.</p>
-            @endif
     <div class="min-h-screen bg-slate-50 py-10">
         <div class="mx-auto max-w-7xl space-y-6 px-4 sm:px-6 lg:px-8">
 
             <!-- Flash Messages -->
-            @if(session('success')) 
+            @if(session('success'))
                 <div class="bg-green-100 text-green-800 p-4 rounded-xl shadow-sm border border-green-200">
                     {{ session('success') }}
-                </div> 
+                </div>
             @endif
-            @if(session('error')) 
+            @if(session('error'))
                 <div class="bg-red-100 text-red-800 p-4 rounded-xl shadow-sm border border-red-200">
                     {{ session('error') }}
-                </div> 
+                </div>
             @endif
 
             <!-- Welcome Card -->
@@ -98,15 +50,19 @@
                 <!-- 1. Accounting Queue (Waiting) -->
                 <div class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8 flex flex-col justify-between">
                     <div>
-                        <div class="flex items-center justify-between gap-4 mb-6">
+                        <div class="flex flex-wrap items-center justify-between gap-4 mb-6">
                             <div>
                                 <h3 class="text-lg font-bold text-slate-800">Pending Payments Queue</h3>
                                 <p class="text-xs text-slate-500 mt-0.5">Tickets waiting for accounting verification</p>
                             </div>
 
-                            <form action="{{ route('accounting.call') }}" method="POST">
+                            <form action="{{ route('accounting.call') }}" method="POST" class="flex items-center gap-2">
                                 @csrf
-                                <input type="hidden" name="window_id" value="{{ Auth::user()->window_id ?? 1 }}">
+                                <select name="window_id" aria-label="Accounting Window" class="border-slate-300 rounded-xl text-sm text-slate-700 focus:border-emerald-600 focus:ring-emerald-600">
+                                    @for($i = 1; $i <= 5; $i++)
+                                        <option value="{{ $i }}" @selected((int) $defaultWindow === $i)>Window {{ $i }}</option>
+                                    @endfor
+                                </select>
                                 <button
                                     type="submit"
                                     class="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-bold text-white shadow transition hover:bg-emerald-700 focus:outline-none focus:ring-2 focus:ring-emerald-600 focus:ring-offset-2"
@@ -120,7 +76,7 @@
                             @forelse($queue ?? [] as $ticket)
                                 <li class="border border-slate-100 p-4 rounded-xl flex justify-between items-center bg-slate-50 shadow-sm">
                                     <div>
-                                        <span class="font-mono font-bold text-emerald-700 text-base">{{ $ticket->display_number }}</span> 
+                                        <span class="font-mono font-bold text-emerald-700 text-base">{{ $ticket->display_number ?? $ticket->ticket_number }}</span>
                                         <span class="text-slate-700 font-medium ml-2">- {{ $ticket->purpose }}</span>
                                         <span class="text-xs text-slate-500 block mt-1">Fee: ₱{{ number_format($ticket->amount_due ?? 0, 2) }} | User: {{ $ticket->user->name ?? 'N/A' }}</span>
                                     </div>
@@ -140,7 +96,6 @@
                         <h3 class="text-lg font-bold text-slate-800 mb-1">Currently Serving</h3>
                         <p class="text-xs text-slate-500 mb-6">Active ticket at accounting window</p>
 
-                        @php $serving = \App\Models\Ticket::where('status', 'at_accounting')->first(); @endphp
                         @if($serving)
                             <div class="mb-6 rounded-xl bg-emerald-50 p-4 border border-emerald-100">
                                 <div class="flex items-center justify-between">
@@ -151,12 +106,12 @@
                                 <div class="mt-2 space-y-1 text-sm text-slate-700">
                                     <p>Fee Due: <span class="font-bold text-emerald-600 text-base">₱{{ number_format($serving->amount_due ?? 0, 2) }}</span></p>
                                     <p class="text-xs text-slate-600">Student: <span class="font-medium">{{ $serving->user->name ?? 'N/A' }}</span></p>
-                                @if(!empty($serving->notes))
-                                    <p class="text-xs text-slate-500 italic">Notes: "{{ $serving->notes }}"</p>
-                                @endif
+                                    @if(!empty($serving->notes))
+                                        <p class="text-xs text-slate-500 italic">Notes: "{{ $serving->notes }}"</p>
+                                    @endif
+                                </div>
                             </div>
-                        </div>
-                            
+
                             <div class="space-y-3">
                                 <!-- Sign & Forward to Cashier -->
                                 <form action="{{ route('accounting.forward.cashier', $serving) }}" method="POST">

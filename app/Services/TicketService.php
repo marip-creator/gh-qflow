@@ -8,6 +8,7 @@ use App\Models\TicketLog;
 use App\Models\User;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use InvalidArgumentException;
 
 class TicketService
@@ -94,8 +95,12 @@ class TicketService
         return DB::transaction(function () use ($ticket, $nextStatus, $stationId, $notes, $windowId) {
             $update = ['status' => $nextStatus];
 
-            // Set called_at if moving to an 'at_' state for the first time
-            if (str_starts_with($nextStatus, 'at_') && is_null($ticket->called_at)) {
+            // Only set called_at if the column exists and this is the first time entering an 'at_' state
+            if (
+                str_starts_with($nextStatus, 'at_')
+                && Schema::hasColumn('tickets', 'called_at')
+                && is_null($ticket->called_at)
+            ) {
                 $update['called_at'] = now();
             }
 

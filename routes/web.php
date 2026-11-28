@@ -40,22 +40,9 @@ Route::middleware(['auth', 'role:student,parent,alumni,teacher'])->group(functio
 
 // 2. Staff Dashboards (Admin can also view these for testing)
 Route::middleware(['auth', 'role:records,admin'])->group(function () {
-    Route::get('/dashboard/records', [DashboardController::class, 'records']);
+    Route::get('/dashboard/records', [DashboardController::class, 'records'])->name('records.index');
     Route::post('/{ticket}/hold', [RecordsController::class, 'holdTicket'])->name('records.hold');
     Route::post('/{ticket}/recall', [RecordsController::class, 'recallTicket'])->name('records.recall');
-});
-
-Route::middleware(['auth', 'role:accounting,admin'])->group(function () {
-    Route::get('/dashboard/accounting', [DashboardController::class, 'accounting']);
-    Route::post('/{ticket}/hold', [AccountingController::class, 'holdTicket'])->name('accounting.hold');
-    Route::post('/{ticket}/recall', [AccountingController::class, 'recallTicket'])->name('accounting.recall'); 
-});
-
-Route::middleware(['auth', 'role:cashier,admin'])->group(function () {
-    Route::get('/dashboard/cashier', [DashboardController::class, 'cashier']);
-    Route::post('/{ticket}/hold', [CashierController::class, 'holdTicket'])->name('cashier.hold');
-    Route::post('/{ticket}/recall', [CashierController::class, 'recallTicket'])->name('cashier.recall');
-    Route::get('/dashboard/records', [DashboardController::class, 'records'])->name('records.index');
     Route::post('/records/call-intake', [TicketController::class, 'callRecordsIntake'])->name('records.call.intake');
     Route::post('/records/forward-accounting/{ticket}', [TicketController::class, 'forwardToAccounting'])->name('records.forward.accounting');
     Route::post('/records/cancel/{ticket}', [TicketController::class, 'cancelTicket'])->name('records.cancel');
@@ -65,6 +52,8 @@ Route::middleware(['auth', 'role:cashier,admin'])->group(function () {
 
 Route::middleware(['auth', 'role:accounting,admin'])->group(function () {
     Route::get('/dashboard/accounting', [DashboardController::class, 'accounting'])->name('accounting.index');
+    Route::post('/{ticket}/hold', [AccountingController::class, 'holdTicket'])->name('accounting.hold');
+    Route::post('/{ticket}/recall', [AccountingController::class, 'recallTicket'])->name('accounting.recall');
     Route::post('/accounting/call', [TicketController::class, 'callAccounting'])->name('accounting.call');
     Route::post('/accounting/forward-cashier/{ticket}', [TicketController::class, 'forwardToCashier'])->name('accounting.forward.cashier');
     Route::post('/accounting/return-records/{ticket}', [TicketController::class, 'returnToRecords'])->name('accounting.return.records');
@@ -72,6 +61,8 @@ Route::middleware(['auth', 'role:accounting,admin'])->group(function () {
 
 Route::middleware(['auth', 'role:cashier,admin'])->group(function () {
     Route::get('/dashboard/cashier', [DashboardController::class, 'cashier'])->name('cashier.index');
+    Route::post('/{ticket}/hold', [CashierController::class, 'holdTicket'])->name('cashier.hold');
+    Route::post('/{ticket}/recall', [CashierController::class, 'recallTicket'])->name('cashier.recall');
     Route::post('/dashboard/cashier/call', [TicketController::class, 'callCashier'])->name('cashier.call');
     Route::post('/dashboard/cashier/pay/{ticket}', [TicketController::class, 'pay'])->name('cashier.pay');
 });
@@ -93,7 +84,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/status/{ticket_number}', [TicketController::class, 'show'])->name('tickets.status');
 });
 
-// Staff Dashboards
+// Staff Dashboards (Prefixed Controller Routes)
 Route::middleware(['auth', 'role:records,admin'])->prefix('dashboard/records')->group(function () {
     Route::get('/', [RecordsController::class, 'index'])->name('records.dashboard');
     Route::post('/call-intake', [RecordsController::class, 'callNextIntake'])->name('records.callIntake');
@@ -135,4 +126,3 @@ Route::post('/api/chatbot', [ChatbotController::class, 'ask'])->name('api.chatbo
 Route::get('/display', function () {
     return view('display');
 })->name('display');
-})->name('landing');

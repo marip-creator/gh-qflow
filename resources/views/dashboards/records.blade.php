@@ -3,33 +3,28 @@
         <h2 class="font-semibold text-xl text-gray-800">Records Dashboard</h2>
     </x-slot>
 
-    <div class="py-6 max-w-7xl mx-auto sm:px-6 lg:px-8 space-y-6">
-        
-        @if(session('success')) <div class="bg-green-100 text-green-800 p-3 rounded shadow-sm">{{ session('success') }}</div> @endif
-        @if(session('error')) <div class="bg-red-100 text-red-800 p-3 rounded shadow-sm">{{ session('error') }}</div> @endif
-
-        {{-- Two-Panel Layout for Intake & Release Queues --}}
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
     @php
         $intakeList = $intakeQueue ?? \App\Models\Ticket::where('status', 'waiting_records_intake')->orderBy('created_at')->get();
         $releaseList = $releaseQueue ?? \App\Models\Ticket::where('status', 'waiting_release')->orderBy('updated_at')->get();
         $servingIntake = \App\Models\Ticket::whereIn('status', ['at_records_intake', 'serving_records_intake'])->first();
         $servingRelease = \App\Models\Ticket::whereIn('status', ['at_release', 'serving_release'])->first();
+        $defaultIntakeWindow = old('window_id', Auth::user()->window_id ?? 1);
+        $defaultReleaseWindow = old('window_id', Auth::user()->window_id ?? 1);
     @endphp
 
     <div class="min-h-screen bg-slate-50 py-10">
         <div class="mx-auto max-w-7xl space-y-6 px-4 sm:px-6 lg:px-8">
 
             <!-- Flash Messages -->
-            @if(session('success')) 
+            @if(session('success'))
                 <div class="bg-green-100 text-green-800 p-4 rounded-xl shadow-sm border border-green-200">
                     {{ session('success') }}
-                </div> 
+                </div>
             @endif
-            @if(session('error')) 
+            @if(session('error'))
                 <div class="bg-red-100 text-red-800 p-4 rounded-xl shadow-sm border border-red-200">
                     {{ session('error') }}
-                </div> 
+                </div>
             @endif
 
             <!-- Welcome Card -->
@@ -40,80 +35,14 @@
                             QFlow Records Station
                         </p>
 
-            {{-- PANEL 1: Intake Queue & Serving --}}
-            <div class="space-y-6">
-                <div class="bg-white p-6 rounded-lg shadow">
-                    <div class="flex justify-between items-center mb-4">
-                        <h3 class="text-lg font-bold text-slate-800">Intake Queue (Waiting)</h3>
-                        <form action="{{ route('records.callIntake') }}" method="POST">
-                            @csrf
-                            <input type="hidden" name="window_id" value="1">
-                            <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold px-4 py-2 rounded shadow transition">
-                                Call Next Intake
-                            </button>
-                        </form>
+                        <h3 class="mt-2 text-2xl font-bold sm:text-3xl">
+                            Welcome, {{ Auth::user()->name }}!
+                        </h3>
+
+                        <p class="mt-3 max-w-2xl text-sm leading-6 text-blue-100 sm:text-base">
+                            You are logged in as Records Staff. Process initial document intake requests and release completed documents.
+                        </p>
                     </div>
-                    <ul class="space-y-2 max-h-60 overflow-y-auto">
-                        @forelse($intakeQueue as $ticket)
-                            <li class="border p-3 rounded flex justify-between items-center bg-gray-50">
-                                <div>
-                                    <span class="font-mono font-bold text-blue-600">{{ $ticket->display_number }}</span> - {{ $ticket->purpose }}
-                                    <span class="text-xs text-slate-500 block">User: {{ $ticket->user->name ?? 'N/A' }}</span>
-                                </div>
-                            </li>
-                        @empty
-                            <li class="text-gray-500 italic text-sm">No tickets waiting in intake.</li>
-                        @endforelse
-                    </ul>
-                </div>
-
-                {{-- Currently Serving Intake Panel --}}
-                <div class="bg-white p-6 rounded-lg shadow border-2 border-blue-500">
-                    <h3 class="text-lg font-bold mb-3 text-slate-800">Currently Serving (Intake)</h3>
-                    @php $serving = \App\Models\Ticket::where('status', 'at_records_intake')->first(); @endphp
-                    @if($serving)
-                        <div class="text-3xl font-mono font-extrabold text-blue-600 mb-4">{{ $serving->display_number }}</div>
-                        
-                        <form action="{{ route('records.forward', $serving) }}" method="POST" class="space-y-4">
-                            @csrf
-                            <div class="flex items-center gap-3">
-                                <label class="text-sm font-medium text-slate-700 whitespace-nowrap">Amount Due (₱):</label>
-                                <input type="number" step="0.01" name="amount" placeholder="0.00" class="border p-2 rounded w-full max-w-[150px] text-sm" value="{{ $serving->amount_due }}" required>
-                            </div>
-
-                            <div class="flex flex-wrap gap-2">
-                                <button type="submit" class="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded text-sm font-semibold transition">
-                                    Save Fee & Forward to Accounting
-                                </button>
-                            </div>
-                        </form>
-                        
-                        <div class="mt-4 pt-3 border-t">
-                            <form action="{{ route('records.cancel', $serving) }}" method="POST">
-                                @csrf 
-                                <button type="submit" class="bg-red-600 hover:bg-red-700 text-white px-3 py-1.5 rounded text-xs font-semibold transition">
-                                    Cancel Ticket
-                                </button>
-                            </form>
-                        </div>
-                    @else
-                        <p class="text-gray-500 italic text-sm">No ticket currently called at intake window.</p>
-                    @endif
-                </div>
-            </div>
-
-            {{-- PANEL 2: Release Queue & Serving --}}
-            <div class="space-y-6">
-                <div class="bg-white p-6 rounded-lg shadow">
-                    <div class="flex justify-between items-center mb-4">
-                        <h3 class="text-lg font-bold text-slate-800">Release Queue (Ready for Pickup)</h3>
-                        <form action="{{ route('records.callRelease') }}" method="POST">
-                            @csrf
-                            <input type="hidden" name="window_id" value="1">
-                            <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold px-4 py-2 rounded shadow transition">
-                                Call Next Release
-                            </button>
-                        </form>
                 </div>
             </div>
 
@@ -124,14 +53,18 @@
                 <div class="space-y-6">
                     <!-- Intake Queue List -->
                     <div class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
-                        <div class="flex items-center justify-between gap-4 mb-4">
+                        <div class="flex flex-wrap items-center justify-between gap-4 mb-4">
                             <div>
                                 <h3 class="text-lg font-bold text-slate-800">Intake Queue (Waiting)</h3>
                                 <p class="text-xs text-slate-500">New requests awaiting initial records review</p>
                             </div>
-                            <form action="{{ route('records.call.intake') }}" method="POST">
+                            <form action="{{ route('records.call.intake') }}" method="POST" class="flex items-center gap-2">
                                 @csrf
-                                <input type="hidden" name="window_id" value="{{ Auth::user()->window_id ?? 1 }}">
+                                <select name="window_id" aria-label="Intake Window" class="border-slate-300 rounded-xl text-sm text-slate-700 focus:border-blue-600 focus:ring-blue-600">
+                                    @for($i = 1; $i <= 10; $i++)
+                                        <option value="{{ $i }}" @selected((int) $defaultIntakeWindow === $i)>Window {{ $i }}</option>
+                                    @endfor
+                                </select>
                                 <button type="submit" class="rounded-xl bg-blue-600 px-4 py-2 text-sm font-bold text-white shadow transition hover:bg-blue-700">
                                     Call Next Intake
                                 </button>
@@ -194,54 +127,24 @@
                             <p class="text-slate-400 italic text-sm text-center py-8">No ticket currently at intake window.</p>
                         @endif
                     </div>
-                    <ul class="space-y-2 max-h-60 overflow-y-auto">
-                        @forelse($releaseQueue as $ticket)
-                            <li class="border p-3 rounded flex justify-between items-center bg-gray-50">
-                                <div>
-                                    <span class="font-mono font-bold text-emerald-600">{{ $ticket->display_number }}</span> - {{ $ticket->purpose }}
-                                    <span class="text-xs text-slate-500 block">User: {{ $ticket->user->name ?? 'N/A' }}</span>
-                                </div>
-                            </li>
-                        @empty
-                            <li class="text-gray-500 italic text-sm">No tickets waiting for release.</li>
-                        @endforelse
-                    </ul>
                 </div>
 
-<<<<<<< Updated upstream
-                {{-- Currently Serving Release Panel --}}
-                <div class="bg-white p-6 rounded-lg shadow border-2 border-green-500">
-                    <h3 class="text-lg font-bold mb-3 text-slate-800">Currently Serving (Release Window)</h3>
-                    @php $servingRelease = \App\Models\Ticket::where('status', 'at_release')->first(); @endphp
-                    @if($servingRelease)
-                        <div class="text-3xl font-mono font-extrabold text-green-600 mb-4">{{ $servingRelease->display_number }}</div>
-                        <p class="text-xs text-slate-600 mb-4">Purpose: <span class="font-semibold">{{ $servingRelease->purpose }}</span></p>
-                        
-                        <div class="flex gap-2">
-                            <form action="{{ route('records.complete', $servingRelease) }}" method="POST">
-                                @csrf 
-                                <button type="submit" class="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded text-sm font-semibold transition">
-                                    Mark as Released & Complete
-                                </button>
-                            </form>
-                        </div>
-                    @else
-                        <p class="text-gray-500 italic text-sm">No ticket currently called at release window.</p>
-                    @endif
-                </div>
-=======
                 <!-- 2. RELEASE PANEL -->
                 <div class="space-y-6">
                     <!-- Release Queue List -->
                     <div class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
-                        <div class="flex items-center justify-between gap-4 mb-4">
+                        <div class="flex flex-wrap items-center justify-between gap-4 mb-4">
                             <div>
                                 <h3 class="text-lg font-bold text-slate-800">Release Queue (Ready for Pickup)</h3>
                                 <p class="text-xs text-slate-500">Paid documents ready for final release</p>
                             </div>
-                            <form action="{{ route('records.call.release') }}" method="POST">
+                            <form action="{{ route('records.call.release') }}" method="POST" class="flex items-center gap-2">
                                 @csrf
-                                <input type="hidden" name="window_id" value="{{ Auth::user()->window_id ?? 2 }}">
+                                <select name="window_id" aria-label="Release Window" class="border-slate-300 rounded-xl text-sm text-slate-700 focus:border-indigo-600 focus:ring-indigo-600">
+                                    @for($i = 1; $i <= 10; $i++)
+                                        <option value="{{ $i }}" @selected((int) $defaultReleaseWindow === $i)>Window {{ $i }}</option>
+                                    @endfor
+                                </select>
                                 <button type="submit" class="rounded-xl bg-indigo-600 px-4 py-2 text-sm font-bold text-white shadow transition hover:bg-indigo-700">
                                     Call Next Release
                                 </button>
@@ -289,10 +192,8 @@
                     </div>
                 </div>
 
->>>>>>> Stashed changes
             </div>
 
         </div>
-
     </div>
 </x-app-layout>
