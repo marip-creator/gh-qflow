@@ -1,198 +1,224 @@
-    <!DOCTYPE html>
-    <html lang="en">
-    <head>
-        <meta charset="UTF-8">
-        <meta name="viewport" content="width=device-width, initial-scale=1.0">
-        <title>QFlow Public Display</title>
-        @vite(['resources/css/app.css'])
-        <style>
-            body {
-                background-color: #0f172a;
-                color: #ffffff;
-                font-family: sans-serif;
-                margin: 0;
-                padding: 1rem;
-                overflow-x: hidden;
-            }
-            @media (min-width: 640px) {
-                body { padding: 2rem; }
-            }
-            .display-grid {
-                display: grid;
-                grid-template-columns: 1fr;
-                gap: 1rem;
-                text-align: center;
-            }
-            @media (min-width: 1024px) {
-                .display-grid {
-                    grid-template-columns: repeat(3, 1fr);
-                    gap: 2rem;
-                }
-            }
-            .column {
-                background-color: #1e293b;
-                padding: 1.25rem;
-                border-radius: 1rem;
-                min-width: 0;
-            }
-            @media (min-width: 640px) {
-                .column { padding: 2rem; }
-            }
-            .title {
-                font-size: 1.125rem;
-                font-weight: bold;
-                color: #94a3b8;
-                text-transform: uppercase;
-                letter-spacing: 2px;
-                margin-bottom: 0.75rem;
-            }
-            @media (min-width: 640px) {
-                .title {
-                    font-size: 1.5rem;
-                    margin-bottom: 1rem;
-                }
-            }
-            .ticket-row {
-                display: flex;
-                justify-content: space-between;
-                align-items: center;
-                gap: 0.75rem;
-                border-bottom: 1px solid #334155;
-                padding: 0.875rem 0;
-            }
-            .ticket-row:last-child {
-                border-bottom: none;
-            }
-            .window-num {
-                font-size: 1rem;
-                color: #cbd5e1;
-            }
-            @media (min-width: 640px) {
-                .window-num { font-size: 1.25rem; }
-            }
-            .ticket-num {
-                font-size: 1.875rem;
-                font-family: monospace;
-                font-weight: bold;
-                color: #60a5fa;
-                line-height: 1.1;
-            }
-            @media (min-width: 640px) {
-                .ticket-num { font-size: 3rem; }
-            }
-            .release-section {
-                margin-top: 1.25rem;
-                background-color: #1e293b;
-                padding: 1.25rem;
-                border-radius: 1rem;
-                text-align: center;
-            }
-            @media (min-width: 640px) {
-                .release-section {
-                    margin-top: 2rem;
-                    padding: 2rem;
-                }
-            }
-            .connection-lost {
-                display: none;
-                background: #ef4444;
-                text-align: center;
-                padding: 0.875rem 1rem;
-                font-weight: bold;
-                border-radius: 0.5rem;
-                margin-bottom: 1rem;
-                font-size: 0.875rem;
-            }
-        </style>
-    </head>
-    <body>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#0f172a">
+    <title>QFlow Public Display</title>
+    @vite(['resources/css/app.css', 'resources/js/app.js', 'resources/js/display.js'])
+    <style>
+        * { box-sizing: border-box; }
 
-        <div id="connection-lost" class="connection-lost">⚠️ Connection Lost. Reconnecting...</div>
+        body {
+            min-height: 100vh;
+            margin: 0;
+            padding: clamp(0.75rem, 2.5vw, 2rem);
+            overflow-x: hidden;
+            background: #0f172a;
+            color: #fff;
+            font-family: Inter, ui-sans-serif, system-ui, sans-serif;
+        }
 
-        <h1 class="title" style="text-align: center; font-size: 1.5rem; margin-bottom: 1.25rem;">QFlow Now Serving</h1>
+        .display-shell {
+            width: min(100%, 1600px);
+            margin: 0 auto;
+        }
+
+        .page-title {
+            margin: 0 0 clamp(1rem, 3vw, 2rem);
+            color: #fff;
+            font-size: clamp(1.5rem, 3vw, 2.5rem);
+            font-weight: 800;
+            letter-spacing: 0.04em;
+            text-align: center;
+            text-transform: uppercase;
+        }
+
+        .display-grid {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr);
+            gap: 1rem;
+        }
+
+        .column, .release-section, .directory-section {
+            min-width: 0;
+            padding: clamp(1rem, 2vw, 2rem);
+            border: 1px solid #334155;
+            border-radius: 1rem;
+            background: #1e293b;
+        }
+
+        .column-title, .section-title {
+            margin: 0 0 0.75rem;
+            color: #cbd5e1;
+            font-size: clamp(1rem, 1.8vw, 1.5rem);
+            font-weight: 800;
+            letter-spacing: 0.08em;
+            text-align: center;
+            text-transform: uppercase;
+        }
+
+        .ticket-list {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr);
+            gap: 0.5rem;
+        }
+
+        .ticket-row {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) auto;
+            align-items: center;
+            gap: 0.5rem;
+            min-width: 0;
+            padding: 0.85rem 0;
+            border-bottom: 1px solid #334155;
+        }
+
+        .ticket-row:last-child { border-bottom: 0; }
+
+        .window-num {
+            min-width: 0;
+            color: #cbd5e1;
+            font-size: clamp(0.8rem, 1.3vw, 1.2rem);
+            font-weight: 600;
+            overflow-wrap: anywhere;
+        }
+
+        .ticket-num {
+            color: #60a5fa;
+            font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+            font-size: clamp(1.5rem, 3vw, 3.5rem);
+            font-weight: 900;
+            line-height: 1.05;
+            white-space: nowrap;
+        }
+
+        .release-section { margin-top: 1rem; }
+        .release-section .section-title { color: #4ade80; }
+        .release-section .ticket-num { color: #4ade80; }
+
+        .empty-state {
+            margin: 0;
+            padding: 1.5rem 0.5rem;
+            color: #94a3b8;
+            font-size: 0.9rem;
+            font-style: italic;
+            text-align: center;
+        }
+
+        .connection-lost {
+            margin-bottom: 1rem;
+            padding: 0.8rem 1rem;
+            border-radius: 0.75rem;
+            background: #b91c1c;
+            color: #fff;
+            font-size: 0.9rem;
+            font-weight: 700;
+            text-align: center;
+        }
+
+        .connection-lost[hidden] { display: none; }
+
+        .directory-section { margin-top: 1rem; }
+        .directory-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
+            gap: 0.75rem;
+            margin-top: 0.75rem;
+        }
+
+        .directory-card {
+            min-width: 0;
+            padding: 1rem;
+            border: 1px solid #334155;
+            border-radius: 0.75rem;
+            background: #0f172a;
+        }
+
+        .directory-label { margin-bottom: 0.3rem; font-weight: 800; }
+        .directory-desc { color: #94a3b8; font-size: 0.8rem; line-height: 1.45; }
+
+        .last-updated {
+            margin-top: 1.25rem;
+            color: #94a3b8;
+            font-size: 0.8rem;
+            text-align: center;
+        }
+
+        @media (min-width: 640px) {
+            .display-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        }
+
+        @media (min-width: 1100px) {
+            .display-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+        }
+
+        @media (max-width: 420px) {
+            .ticket-row { grid-template-columns: minmax(0, 1fr); gap: 0.35rem; }
+            .ticket-num { font-size: clamp(1.75rem, 10vw, 2.5rem); }
+            .window-num { font-size: 0.85rem; }
+        }
+    </style>
+</head>
+<body>
+    <main class="display-shell">
+        <div id="connection-lost" class="connection-lost" role="alert" hidden>
+            Connection lost. Reconnecting…
+        </div>
+
+        <h1 class="page-title">QFlow Now Serving</h1>
 
         <div class="display-grid">
-            <!-- RECORDS -->
-            <div class="column">
-                <div class="title">Records</div>
-                <div id="records-list"><p class="window-num">No active window</p></div>
-            </div>
+            <section class="column" aria-labelledby="records-title">
+                <h2 id="records-title" class="column-title">Records</h2>
+                <div id="records-list" class="ticket-list">
+                    <p class="empty-state">Loading current tickets…</p>
+                </div>
+            </section>
 
-            <!-- ACCOUNTING -->
-            <div class="column">
-                <div class="title">Accounting</div>
-                <div id="accounting-list"><p class="window-num">No active window</p></div>
-            </div>
+            <section class="column" aria-labelledby="accounting-title">
+                <h2 id="accounting-title" class="column-title">Accounting</h2>
+                <div id="accounting-list" class="ticket-list">
+                    <p class="empty-state">Loading current tickets…</p>
+                </div>
+            </section>
 
-            <!-- CASHIER -->
-            <div class="column">
-                <div class="title">Cashier</div>
-                <div id="cashier-list"><p class="window-num">No active window</p></div>
-            </div>
+            <section class="column" aria-labelledby="cashier-title">
+                <h2 id="cashier-title" class="column-title">Cashier</h2>
+                <div id="cashier-list" class="ticket-list">
+                    <p class="empty-state">Loading current tickets…</p>
+                </div>
+            </section>
         </div>
 
-        <!-- RELEASE -->
-        <div class="release-section">
-            <div class="title" style="color: #4ade80;">Release / Pickup</div>
-            <div id="release-list" class="flex flex-wrap justify-center gap-4 sm:gap-8">
-                <p class="window-num">No tickets ready for release</p>
+        <section class="release-section" aria-labelledby="release-title">
+            <h2 id="release-title" class="section-title">Release / Pickup — Records Counter</h2>
+            <div id="release-list" class="ticket-list">
+                <p class="empty-state">Loading release tickets…</p>
             </div>
-        </div>
+        </section>
 
-        <div style="text-align: center; color: #64748b; margin-top: 1.5rem; font-size: 0.875rem;">
+        <section class="directory-section" aria-label="Window Directory">
+            <h2 class="section-title" style="font-size: 1rem; margin-bottom: 0.25rem;">Window Directory</h2>
+            <div class="directory-grid">
+                <div class="directory-card">
+                    <div class="directory-label" style="color: #60a5fa;">Records — 10 Windows</div>
+                    <div class="directory-desc">Document intake, verification, and release / pickup. Intake and Release share these windows.</div>
+                </div>
+                <div class="directory-card">
+                    <div class="directory-label" style="color: #34d399;">Accounting — 5 Windows</div>
+                    <div class="directory-desc">Assessment, fee computation, and account verification.</div>
+                </div>
+                <div class="directory-card">
+                    <div class="directory-label" style="color: #a78bfa;">Cashier — 5 Windows</div>
+                    <div class="directory-desc">Payment processing and payment confirmation.</div>
+                </div>
+            </div>
+        </section>
+
+        <div class="last-updated">
             Last Updated: <span id="timestamp">--:--:--</span>
         </div>
-
-        <script>
-            function updateDisplay() {
-                fetch('/api/now-serving')
-                    .then(response => response.json())
-                    .then(data => {
-                        document.getElementById('connection-lost').style.display = 'none';
-                        document.getElementById('timestamp').innerText = data.timestamp;
-
-                        renderList('records-list', data.records);
-                        renderList('accounting-list', data.accounting);
-                        renderList('cashier-list', data.cashier);
-                        renderList('release-list', data.release, true);
-                    })
-                    .catch(err => {
-                        document.getElementById('connection-lost').style.display = 'block';
-                    });
-            }
-
-            function renderList(elementId, tickets, isRelease = false) {
-                const container = document.getElementById(elementId);
-                if (!tickets || tickets.length === 0) {
-                    container.innerHTML = `<p class="window-num">${isRelease ? 'No tickets ready' : 'No active window'}</p>`;
-                    return;
-                }
-
-                let html = '';
-                tickets.forEach(t => {
-                    const windowLabel = (t.window && t.window !== 'N/A') ? `Window ${t.window}` : 'N/A';
-
-                     if (isRelease) {
-                        html += `
-                            <div class="ticket-row" style="min-width: 240px; gap: 1.5rem;">
-                                <span class="window-num">${windowLabel}</span>
-                                <span class="ticket-num" style="color: #4ade80;">${t.ticket}</span>
-                            </div>
-                        `;
-                    } else {
-                        html += `
-                            <div class="ticket-row">
-                                <span class="window-num">${windowLabel}</span>
-                                <span class="ticket-num">${t.ticket}</span>
-                            </div>
-                        `;
-                    }
-                });
-                container.innerHTML = html;
-            }
-
-            setInterval(updateDisplay, 4000);
-            updateDisplay();
-        </script>
-    </body>
-    </html>
+    </main>
+</body>
+</html>

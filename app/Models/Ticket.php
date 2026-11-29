@@ -46,9 +46,10 @@ class Ticket extends Model
     {
         return match ($this->status) {
             'waiting_records_intake', 'at_records_intake',
-            'waiting_release', 'at_release' => 1,
-            'waiting_accounting', 'at_accounting' => 2,
-            'waiting_cashier', 'at_cashier' => 3,
+            'held_records_intake', 'waiting_release', 'at_release',
+            'held_release' => 1,
+            'waiting_accounting', 'at_accounting', 'held_accounting' => 2,
+            'waiting_cashier', 'at_cashier', 'held_cashier' => 3,
             default => null,
         };
     }

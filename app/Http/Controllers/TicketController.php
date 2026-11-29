@@ -8,29 +8,32 @@ use App\Support\TicketPurpose;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
+use InvalidArgumentException;
 
 class TicketController extends Controller
 {
-    public function __construct(protected TicketService $ticketService) {}
+    public function __construct(protected TicketService $ticketService)
+    {
+    }
 
     public function create(): View
     {
         return view('tickets.create');
     }
 
-    public function store(Request $request)
+    public function store(Request $request): View
     {
-        $request->validate([
+        $validated = $request->validate([
             'purpose' => ['required', 'string', TicketPurpose::validationRule()],
-            'notes'   => ['nullable', 'string', 'max:500'],
+            'notes' => ['nullable', 'string', 'max:500'],
         ]);
 
         $ticket = $this->ticketService->createTicket(
-            Auth::user(),
-            $request->purpose,
-            $request->notes
+            $request->user(),
+            $validated['purpose'],
+            $validated['notes'] ?? null
         );
 
         return view('tickets.created', compact('ticket'));
@@ -41,152 +44,385 @@ class TicketController extends Controller
         $ticket = Ticket::where('ticket_number', $ticket_number)->firstOrFail();
 
         $isOwner = $ticket->user_id === Auth::id();
-        $isStaff = in_array(Auth::user()->role, ['records', 'accounting', 'cashier', 'admin']);
+        $isStaff = in_array(Auth::user()->role, [
+            'records', 'accounting', 'cashier', 'admin',
+        ], true);
 
         abort_unless($isOwner || $isStaff, 403);
 
         $queuePosition = $this->ticketService->getQueuePosition($ticket);
-        $estimatedWait = $ticket->currentStationId()
-            ? $this->ticketService->getEstimatedWait($ticket->currentStationId())
+        $stationId = $ticket->currentStationId();
+        $estimatedWait = $stationId
+            ? $this->ticketService->getEstimatedWait($stationId)
             : 0;
 
         return view('tickets.status', compact('ticket', 'queuePosition', 'estimatedWait'));
     }
 
-    // --- RECORDS STATION ACTIONS ---
+    // -----------------------------------------------------------------
+    // RECORDS: INTAKE
+    // -----------------------------------------------------------------
+
     public function callRecordsIntake(Request $request): RedirectResponse
     {
-        if (Ticket::whereIn('status', ['at_records_intake', 'serving_records_intake'])->exists()) {
-            return back()->with('error', 'Finish or cancel the current Intake ticket before calling the next one.');
+        $validated = $request->validate([
+            'window_id' => ['required', 'integer', 'between:1,10'],
+        ]);
+
+        $this->ticketService->assertStationAccess(1);
+
+        $ticket = Ticket::where('status', 'waiting_records_intake')
+            ->orderBy('created_at')
+            ->first();
+
+        if (!$ticket) {
+            return back()->with('error', 'No tickets waiting in the intake queue.');
         }
 
-        $ticket = Ticket::where('status', 'waiting_records_intake')->orderBy('created_at')->first();
-        if ($ticket) {
-            $ticket->status = 'at_records_intake';
-            if (Schema::hasColumn('tickets', 'window_id')) {
-                $ticket->window_id = $request->input('window_id', 1);
-            }
-            $ticket->save();
-            return back()->with('success', "Called ticket " . ($ticket->display_number ?? $ticket->ticket_number) . " to Intake.");
+        try {
+            $ticket = $this->ticketService->forwardTicket(
+                $ticket,
+                'at_records_intake',
+                1,
+                'Called to Records Intake Window ' . $validated['window_id'],
+                (int) $validated['window_id']
+            );
+        } catch (InvalidArgumentException $e) {
+            return back()->with('error', $e->getMessage());
         }
-        return back()->with('error', 'No tickets waiting in intake queue.');
+
+        return back()->with(
+            'success',
+            "Called ticket {$ticket->display_number} to Records Intake Window {$validated['window_id']}."
+        );
     }
 
     public function forwardToAccounting(Request $request, Ticket $ticket): RedirectResponse
     {
-        $request->validate(['amount_due' => ['required', 'numeric', 'min:0']]);
-        
-        if (Schema::hasColumn('tickets', 'amount_due')) {
-            $ticket->amount_due = $request->amount_due;
+        $validated = $request->validate([
+            'amount_due' => ['required', 'numeric', 'min:0'],
+        ]);
+
+        try {
+            DB::transaction(function () use ($ticket, $validated) {
+                $lockedTicket = Ticket::whereKey($ticket->id)
+                    ->lockForUpdate()
+                    ->firstOrFail();
+
+                $lockedTicket->update(['amount_due' => $validated['amount_due']]);
+
+                $this->ticketService->forwardTicket(
+                    $lockedTicket,
+                    'waiting_accounting',
+                    1,
+                    'Fee saved and ticket forwarded to Accounting'
+                );
+            });
+        } catch (InvalidArgumentException $e) {
+            return back()->with('error', $e->getMessage());
         }
-        $ticket->status = 'waiting_accounting';
-        $ticket->save();
 
-        return back()->with('success', "Ticket " . ($ticket->display_number ?? $ticket->ticket_number) . " forwarded to Accounting with fee ₱{$request->amount_due}.");
+        return back()->with(
+            'success',
+            "Ticket {$ticket->display_number} forwarded to Accounting."
+        );
     }
 
-    public function cancelTicket(Ticket $ticket): RedirectResponse
-    {
-        $ticket->status = 'cancelled';
-        $ticket->save();
-        return back()->with('success', "Ticket " . ($ticket->display_number ?? $ticket->ticket_number) . " has been cancelled.");
-    }
+    // -----------------------------------------------------------------
+    // RECORDS: RELEASE (shares the same 10 physical Records windows)
+    // -----------------------------------------------------------------
 
     public function callRelease(Request $request): RedirectResponse
     {
-        if (Ticket::whereIn('status', ['at_release', 'serving_release'])->exists()) {
-            return back()->with('error', 'Complete the current Release ticket before calling the next one.');
+        $validated = $request->validate([
+            'window_id' => ['required', 'integer', 'between:1,10'],
+        ]);
+
+        $this->ticketService->assertStationAccess(1);
+
+        $ticket = Ticket::where('status', 'waiting_release')
+            ->orderBy('updated_at')
+            ->first();
+
+        if (!$ticket) {
+            return back()->with('error', 'No tickets waiting for release.');
         }
 
-        $ticket = Ticket::where('status', 'waiting_release')->orderBy('updated_at')->first();
-        if ($ticket) {
-            $ticket->status = 'at_release';
-            if (Schema::hasColumn('tickets', 'window_id')) {
-                $ticket->window_id = $request->input('window_id', 1);
-            }
-            $ticket->save();
-            return back()->with('success', "Called ticket " . ($ticket->display_number ?? $ticket->ticket_number) . " to Release window.");
+        try {
+            $ticket = $this->ticketService->forwardTicket(
+                $ticket,
+                'at_release',
+                1,
+                'Called to Records Release Window ' . $validated['window_id'],
+                (int) $validated['window_id']
+            );
+        } catch (InvalidArgumentException $e) {
+            return back()->with('error', $e->getMessage());
         }
-        return back()->with('error', 'No tickets waiting for release.');
+
+        return back()->with(
+            'success',
+            "Called ticket {$ticket->display_number} to Records Release Window {$validated['window_id']}."
+        );
     }
 
     public function completeTicket(Ticket $ticket): RedirectResponse
     {
-        $ticket->status = 'completed';
-        $ticket->save();
-        return back()->with('success', "Ticket " . ($ticket->display_number ?? $ticket->ticket_number) . " marked as released and completed!");
+        try {
+            $ticket = $this->ticketService->forwardTicket(
+                $ticket,
+                'completed',
+                1,
+                'Document released and ticket completed'
+            );
+        } catch (InvalidArgumentException $e) {
+            return back()->with('error', $e->getMessage());
+        }
+
+        return back()->with(
+            'success',
+            "Ticket {$ticket->display_number} marked as released and completed."
+        );
     }
 
-    // --- CASHIER STATION ACTIONS ---
+    // -----------------------------------------------------------------
+    // CASHIER
+    // -----------------------------------------------------------------
+
     public function callCashier(Request $request): RedirectResponse
     {
-        $ticket = Ticket::where('status', 'waiting_cashier')->orderBy('updated_at')->first();
-        if ($ticket) {
-            $ticket->status = 'at_cashier';
-            if (Schema::hasColumn('tickets', 'window_id')) {
-                $ticket->window_id = $request->input('window_id', 1);
-            }
-            $ticket->save();
-            $ticketLabel = $ticket->display_number ?? $ticket->ticket_number;
-            return back()->with('success', "Called ticket {$ticketLabel} to Cashier window.");
+        $validated = $request->validate([
+            'window_id' => ['required', 'integer', 'between:1,5'],
+        ]);
+
+        $this->ticketService->assertStationAccess(3);
+
+        $ticket = Ticket::where('status', 'waiting_cashier')
+            ->orderBy('updated_at')
+            ->first();
+
+        if (!$ticket) {
+            return back()->with('error', 'No tickets waiting in the payment queue.');
         }
-        return back()->with('error', 'No tickets waiting in payment queue.');
+
+        try {
+            $ticket = $this->ticketService->forwardTicket(
+                $ticket,
+                'at_cashier',
+                3,
+                'Called to Cashier Window ' . $validated['window_id'],
+                (int) $validated['window_id']
+            );
+        } catch (InvalidArgumentException $e) {
+            return back()->with('error', $e->getMessage());
+        }
+
+        return back()->with(
+            'success',
+            "Called ticket {$ticket->display_number} to Cashier Window {$validated['window_id']}."
+        );
     }
 
     public function pay(Request $request, Ticket $ticket): RedirectResponse
     {
-        $request->validate([
-            'payment_method'   => ['required', 'in:cash,online,waived'],
+        $validated = $request->validate([
+            'payment_method' => ['required', 'in:cash,online,waived'],
             'reference_number' => ['nullable', 'string', 'max:100'],
         ]);
 
-        $ticket->status = 'waiting_release';
+        $this->ticketService->assertStationAccess(3);
 
-        if (Schema::hasColumn('tickets', 'payment_method')) {
-            $ticket->payment_method = $request->payment_method;
+        if ($validated['payment_method'] === 'waived' && $ticket->user->role !== 'teacher') {
+            return back()->with('error', 'Only teacher requests can be waived.');
         }
-        if (Schema::hasColumn('tickets', 'is_paid')) {
-            $ticket->is_paid = true;
-        }
-        if (Schema::hasColumn('tickets', 'reference_number')) {
-            $ticket->reference_number = $request->reference_number;
-        }
-        
-        $ticket->save();
 
-        return back()->with('success', "Payment recorded for ticket " . ($ticket->display_number ?? $ticket->ticket_number) . ". Forwarded to Release queue.");
+        try {
+            DB::transaction(function () use ($ticket, $validated) {
+                $lockedTicket = Ticket::whereKey($ticket->id)
+                    ->lockForUpdate()
+                    ->firstOrFail();
+
+                $lockedTicket->update([
+                    'payment_method' => $validated['payment_method'],
+                    'payment_status' => 'paid',
+                    'payment_reference' => $validated['reference_number'] ?? null,
+                ]);
+
+                $this->ticketService->forwardTicket(
+                    $lockedTicket,
+                    'waiting_release',
+                    3,
+                    'Payment recorded: ' . $validated['payment_method']
+                );
+            });
+        } catch (InvalidArgumentException $e) {
+            return back()->with('error', $e->getMessage());
+        }
+
+        return back()->with(
+            'success',
+            "Payment recorded for ticket {$ticket->display_number}. Forwarded to Release queue."
+        );
     }
 
-    // --- ACCOUNTING STATION ACTIONS ---
+    // -----------------------------------------------------------------
+    // ACCOUNTING
+    // -----------------------------------------------------------------
+
     public function callAccounting(Request $request): RedirectResponse
     {
-        if (Ticket::where('status', 'at_accounting')->exists()) {
-            return back()->with('error', 'Finish the current Accounting ticket before calling the next one.');
+        $validated = $request->validate([
+            'window_id' => ['required', 'integer', 'between:1,5'],
+        ]);
+
+        $this->ticketService->assertStationAccess(2);
+
+        $ticket = Ticket::where('status', 'waiting_accounting')
+            ->orderBy('updated_at')
+            ->first();
+
+        if (!$ticket) {
+            return back()->with('error', 'No tickets waiting in the Accounting queue.');
         }
 
-        $ticket = Ticket::where('status', 'waiting_accounting')->orderBy('updated_at')->first();
-        if ($ticket) {
-            $ticket->status = 'at_accounting';
-            if (Schema::hasColumn('tickets', 'window_id')) {
-                $ticket->window_id = $request->input('window_id', 1);
-            }
-            $ticket->save();
-            return back()->with('success', "Called ticket " . ($ticket->display_number ?? $ticket->ticket_number) . " to Accounting.");
+        try {
+            $ticket = $this->ticketService->forwardTicket(
+                $ticket,
+                'at_accounting',
+                2,
+                'Called to Accounting Window ' . $validated['window_id'],
+                (int) $validated['window_id']
+            );
+        } catch (InvalidArgumentException $e) {
+            return back()->with('error', $e->getMessage());
         }
-        return back()->with('error', 'No tickets waiting in accounting queue.');
+
+        return back()->with(
+            'success',
+            "Called ticket {$ticket->display_number} to Accounting Window {$validated['window_id']}."
+        );
     }
 
     public function forwardToCashier(Ticket $ticket): RedirectResponse
     {
-        $ticket->status = 'waiting_cashier';
-        $ticket->save();
-        return back()->with('success', "Ticket " . ($ticket->display_number ?? $ticket->ticket_number) . " signed and forwarded to Cashier queue.");
+        try {
+            $ticket = $this->ticketService->forwardTicket(
+                $ticket,
+                'waiting_cashier',
+                2,
+                'Signed and forwarded to Cashier'
+            );
+        } catch (InvalidArgumentException $e) {
+            return back()->with('error', $e->getMessage());
+        }
+
+        return back()->with('success', "Ticket {$ticket->display_number} forwarded to Cashier.");
     }
 
     public function returnToRecords(Ticket $ticket): RedirectResponse
     {
-        $ticket->status = 'waiting_records_intake';
-        $ticket->save();
-        return back()->with('success', "Ticket " . ($ticket->display_number ?? $ticket->ticket_number) . " returned to Records Intake.");
+        try {
+            $ticket = $this->ticketService->forwardTicket(
+                $ticket,
+                'waiting_records_intake',
+                2,
+                'Returned to Records Intake'
+            );
+        } catch (InvalidArgumentException $e) {
+            return back()->with('error', $e->getMessage());
+        }
+
+        return back()->with('success', "Ticket {$ticket->display_number} returned to Records Intake.");
+    }
+
+    // -----------------------------------------------------------------
+    // HOLD, RECALL, AND CANCELLATION
+    // -----------------------------------------------------------------
+
+    public function holdTicket(Ticket $ticket): RedirectResponse
+    {
+        $stationId = $ticket->currentStationId();
+
+        if ($stationId === null || !$ticket->isBeingServed()) {
+            return back()->with('error', 'Only a ticket currently being served can be placed on hold.');
+        }
+
+        $heldStatus = str_replace('at_', 'held_', $ticket->status);
+
+        try {
+            $ticket = $this->ticketService->forwardTicket(
+                $ticket,
+                $heldStatus,
+                $stationId,
+                'Placed on hold (no-show)'
+            );
+        } catch (InvalidArgumentException $e) {
+            return back()->with('error', $e->getMessage());
+        }
+
+        return back()->with('success', "Ticket {$ticket->display_number} placed on hold.");
+    }
+
+    public function recallTicket(Request $request, Ticket $ticket): RedirectResponse
+    {
+        $stationId = $ticket->currentStationId();
+
+        if ($stationId === null || !str_starts_with($ticket->status, 'held_')) {
+            return back()->with('error', 'This ticket is not currently on hold.');
+        }
+
+        $maxWindow = $stationId === 1 ? 10 : 5;
+        $validated = $request->validate([
+            'window_id' => ['required', 'integer', 'between:1,' . $maxWindow],
+        ]);
+
+        $atStatus = str_replace('held_', 'at_', $ticket->status);
+
+        try {
+            $ticket = $this->ticketService->forwardTicket(
+                $ticket,
+                $atStatus,
+                $stationId,
+                'Recalled from hold to Window ' . $validated['window_id'],
+                (int) $validated['window_id']
+            );
+        } catch (InvalidArgumentException $e) {
+            return back()->with('error', $e->getMessage());
+        }
+
+        return back()->with(
+            'success',
+            "Ticket {$ticket->display_number} recalled to Window {$validated['window_id']}."
+        );
+    }
+
+    public function cancelTicket(Ticket $ticket): RedirectResponse
+    {
+        try {
+            $ticket = $this->ticketService->cancelTicket(
+                $ticket,
+                'Cancelled by staff: ' . Auth::user()->name
+            );
+        } catch (InvalidArgumentException $e) {
+            return back()->with('error', $e->getMessage());
+        }
+
+        return back()->with('success', "Ticket {$ticket->display_number} successfully cancelled.");
+    }
+
+    public function cancelOwnTicket(Request $request, Ticket $ticket): RedirectResponse
+    {
+        abort_unless($ticket->user_id === $request->user()->id, 403);
+
+        try {
+            $ticket = $this->ticketService->cancelTicket(
+                $ticket,
+                'Cancelled by requester: ' . $request->user()->name
+            );
+        } catch (InvalidArgumentException $e) {
+            return back()->with('error', $e->getMessage());
+        }
+
+        return back()->with('success', "Your ticket {$ticket->display_number} has been successfully cancelled.");
     }
 }

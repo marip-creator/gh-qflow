@@ -4,195 +4,320 @@
     </x-slot>
 
     @php
-        $intakeList = $intakeQueue ?? \App\Models\Ticket::where('status', 'waiting_records_intake')->orderBy('created_at')->get();
-        $releaseList = $releaseQueue ?? \App\Models\Ticket::where('status', 'waiting_release')->orderBy('updated_at')->get();
-        $servingIntake = \App\Models\Ticket::whereIn('status', ['at_records_intake', 'serving_records_intake'])->first();
-        $servingRelease = \App\Models\Ticket::whereIn('status', ['at_release', 'serving_release'])->first();
-        $defaultIntakeWindow = old('window_id', Auth::user()->window_id ?? 1);
-        $defaultReleaseWindow = old('window_id', Auth::user()->window_id ?? 1);
+        $intakeQueue = $intakeQueue ?? collect();
+        $releaseQueue = $releaseQueue ?? collect();
+        $heldIntake = $heldIntake ?? collect();
+        $heldRelease = $heldRelease ?? collect();
+        $servingIntake = $servingIntake ?? collect();
+        $servingRelease = $servingRelease ?? collect();
+
+        // Records Intake and Release share the same ten physical windows.
+        $occupiedRecordsWindows = $servingIntake->pluck('window_id')
+            ->merge($servingRelease->pluck('window_id'))
+            ->filter(fn ($id) => $id !== null)
+            ->map(fn ($id) => (int) $id)
+            ->unique()
+            ->values()
+            ->all();
+
+        $availableRecordsWindows = collect(range(1, 10))
+            ->diff($occupiedRecordsWindows)
+            ->values();
+
+        $defaultRecordsWindow = (int) old('window_id', $availableRecordsWindows->first() ?? 1);
+        if (!$availableRecordsWindows->contains($defaultRecordsWindow)) {
+            $defaultRecordsWindow = (int) ($availableRecordsWindows->first() ?? 1);
+        }
     @endphp
 
-    <div class="min-h-screen bg-slate-50 py-10">
-        <div class="mx-auto max-w-7xl space-y-6 px-4 sm:px-6 lg:px-8">
+    <div class="min-h-screen bg-slate-50 py-8">
+        <div class="mx-auto max-w-7xl space-y-8 px-4 sm:px-6 lg:px-8">
 
-            <!-- Flash Messages -->
-            @if(session('success'))
-                <div class="bg-green-100 text-green-800 p-4 rounded-xl shadow-sm border border-green-200">
+            @if (session('success'))
+                <div class="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-800" role="status">
                     {{ session('success') }}
                 </div>
             @endif
-            @if(session('error'))
-                <div class="bg-red-100 text-red-800 p-4 rounded-xl shadow-sm border border-red-200">
+            @if (session('error'))
+                <div class="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800" role="alert">
                     {{ session('error') }}
                 </div>
             @endif
-
-            <!-- Welcome Card -->
-            <div class="overflow-hidden rounded-2xl bg-gradient-to-r from-blue-700 to-indigo-600 shadow-lg">
-                <div class="flex flex-col gap-6 p-6 text-white sm:flex-row sm:items-center sm:justify-between sm:p-8">
-                    <div>
-                        <p class="text-sm font-medium text-blue-100">
-                            QFlow Records Station
-                        </p>
-
-                        <h3 class="mt-2 text-2xl font-bold sm:text-3xl">
-                            Welcome, {{ Auth::user()->name }}!
-                        </h3>
-
-                        <p class="mt-3 max-w-2xl text-sm leading-6 text-blue-100 sm:text-base">
-                            You are logged in as Records Staff. Process initial document intake requests and release completed documents.
-                        </p>
-                    </div>
+            @if ($errors->any())
+                <div class="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800" role="alert">
+                    <p class="mb-1 font-semibold">Please correct the following:</p>
+                    <ul class="list-disc pl-5">
+                        @foreach ($errors->all() as $error)
+                            <li>{{ $error }}</li>
+                        @endforeach
+                    </ul>
                 </div>
-            </div>
+            @endif
 
-            <!-- Two-Panel Layout for Intake & Release Queues -->
-            <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
+            <section class="overflow-hidden rounded-2xl bg-gradient-to-r from-blue-700 to-indigo-600 shadow-lg">
+                <div class="p-6 text-white sm:p-8">
+                    <p class="text-sm font-medium text-blue-100">QFlow Records Station</p>
+                    <h1 class="mt-2 text-2xl font-bold sm:text-3xl">Welcome, {{ Auth::user()->name }}!</h1>
+                    <p class="mt-3 max-w-2xl text-sm leading-6 text-blue-100 sm:text-base">
+                        Process initial document requests, verify requirements, and release completed documents.
+                    </p>
+                </div>
+            </section>
 
-                <!-- 1. INTAKE PANEL -->
-                <div class="space-y-6">
-                    <!-- Intake Queue List -->
-                    <div class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
-                        <div class="flex flex-wrap items-center justify-between gap-4 mb-4">
+            {{-- Intake workflow --}}
+            <section class="space-y-4">
+                <div class="flex flex-wrap items-end justify-between gap-3">
+                    <div>
+                        <h2 class="text-xl font-bold text-slate-800">Records Intake</h2>
+                        <p class="mt-1 text-xs text-slate-500">New requests awaiting initial review.</p>
+                    </div>
+                    <span class="rounded-full bg-blue-100 px-3 py-1 text-xs font-semibold text-blue-800">
+                        {{ $intakeQueue->count() }} Waiting
+                    </span>
+                </div>
+
+                <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
+                    <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+                        <div class="mb-5 flex flex-wrap items-center justify-between gap-3">
                             <div>
-                                <h3 class="text-lg font-bold text-slate-800">Intake Queue (Waiting)</h3>
-                                <p class="text-xs text-slate-500">New requests awaiting initial records review</p>
+                                <h3 class="font-bold text-slate-800">Intake Queue</h3>
+                                <p class="mt-0.5 text-xs text-slate-500">Oldest requests are listed first.</p>
                             </div>
-                            <form action="{{ route('records.call.intake') }}" method="POST" class="flex items-center gap-2">
+                            <form action="{{ route('records.call.intake') }}" method="POST" class="flex flex-wrap items-center gap-2">
                                 @csrf
-                                <select name="window_id" aria-label="Intake Window" class="border-slate-300 rounded-xl text-sm text-slate-700 focus:border-blue-600 focus:ring-blue-600">
-                                    @for($i = 1; $i <= 10; $i++)
-                                        <option value="{{ $i }}" @selected((int) $defaultIntakeWindow === $i)>Window {{ $i }}</option>
-                                    @endfor
+                                <label for="intake-window" class="sr-only">Select Records window for Intake</label>
+                                <select id="intake-window" name="window_id" required class="rounded-lg border-slate-300 text-sm focus:border-blue-600 focus:ring-blue-600" {{ $availableRecordsWindows->isEmpty() ? 'disabled' : '' }}>
+                                    @forelse ($availableRecordsWindows as $window)
+                                        <option value="{{ $window }}" @selected($defaultRecordsWindow === (int) $window)>Window {{ $window }}</option>
+                                    @empty
+                                        <option value="">All Records windows occupied</option>
+                                    @endforelse
                                 </select>
-                                <button type="submit" class="rounded-xl bg-blue-600 px-4 py-2 text-sm font-bold text-white shadow transition hover:bg-blue-700">
+                                <button type="submit" {{ $availableRecordsWindows->isEmpty() ? 'disabled' : '' }} class="rounded-lg bg-blue-600 px-4 py-2 text-sm font-bold text-white hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-50">
                                     Call Next Intake
                                 </button>
                             </form>
                         </div>
 
-                        <ul class="space-y-2 max-h-60 overflow-y-auto pr-1">
-                            @forelse($intakeList as $ticket)
-                                <li class="border border-slate-100 p-3 rounded-xl flex justify-between items-center bg-slate-50">
-                                    <div>
-                                        <span class="font-mono font-bold text-blue-600">{{ $ticket->display_number ?? $ticket->ticket_number }}</span> - {{ $ticket->purpose }}
-                                        <span class="text-xs text-slate-500 block mt-0.5">User: {{ $ticket->user->name ?? 'N/A' }}</span>
+                        <ul class="max-h-[360px] space-y-3 overflow-y-auto pr-1">
+                            @forelse ($intakeQueue as $ticket)
+                                <li class="rounded-xl border border-slate-100 bg-slate-50 p-4">
+                                    <div class="flex flex-wrap items-center justify-between gap-2">
+                                        <span class="font-mono text-base font-bold text-blue-700">{{ $ticket->display_number }}</span>
+                                        <span class="text-xs text-slate-500">{{ $ticket->created_at?->format('M d, Y h:i A') }}</span>
                                     </div>
+                                    <p class="mt-1 text-sm font-medium text-slate-800">{{ $ticket->purpose }}</p>
+                                    <p class="mt-1 text-xs text-slate-500">Student: {{ $ticket->user?->name ?? 'N/A' }}</p>
                                 </li>
                             @empty
-                                <li class="text-slate-400 italic text-sm text-center py-4">No tickets in intake queue.</li>
+                                <li class="rounded-xl border border-dashed border-slate-200 py-8 text-center text-sm italic text-slate-400">No tickets waiting in the intake queue.</li>
                             @endforelse
                         </ul>
                     </div>
 
-                    <!-- Currently Serving Intake -->
-                    <div class="rounded-2xl border-2 border-blue-500 bg-white p-6 shadow-sm sm:p-8">
-                        <h3 class="text-lg font-bold text-slate-800 mb-1">Currently Serving (Intake)</h3>
-                        <p class="text-xs text-slate-500 mb-4">Active intake window ticket</p>
+                    <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+                        <div class="mb-5">
+                            <h3 class="font-bold text-slate-800">Currently Serving — Intake</h3>
+                            <p class="mt-0.5 text-xs text-slate-500">Tickets being handled at each Records window.</p>
+                        </div>
 
-                        @if($servingIntake)
-                            <div class="mb-4 rounded-xl bg-blue-50 p-4 border border-blue-100">
-                                <div class="flex items-center justify-between">
-                                    <span class="text-xs font-bold uppercase tracking-wider text-blue-600">Requesting Document</span>
-                                    <span class="font-mono text-sm font-bold text-blue-700">{{ $servingIntake->display_number ?? $servingIntake->ticket_number }}</span>
-                                </div>
-                                <div class="text-xl font-extrabold text-slate-900 mt-1">{{ $servingIntake->purpose }}</div>
-                                <p class="text-xs text-slate-600 mt-1">Student: <span class="font-medium">{{ $servingIntake->user->name ?? 'N/A' }}</span></p>
-                                @if(!empty($servingIntake->notes))
-                                    <p class="text-xs text-slate-500 mt-1 italic">Notes: "{{ $servingIntake->notes }}"</p>
-                                @endif
-                            </div>
-
-                            <form action="{{ route('records.forward.accounting', $servingIntake) }}" method="POST" class="space-y-4">
-                                @csrf
-                                <div class="flex flex-col gap-1.5">
-                                    <label class="text-sm font-medium text-slate-700">Amount Due (₱):</label>
-                                    <input type="number" step="0.01" name="amount_due" placeholder="0.00" value="{{ $servingIntake->amount_due }}" required class="border border-slate-300 rounded-xl p-2.5 text-sm">
-                                </div>
-
-                                <div class="flex gap-3">
-                                    <button type="submit" class="flex-1 rounded-xl bg-emerald-600 py-2.5 text-sm font-bold text-white shadow transition hover:bg-emerald-700">
-                                        Save Fee & Forward to Accounting
-                                    </button>
-                                </div>
-                            </form>
-
-                            <form action="{{ route('records.cancel', $servingIntake) }}" method="POST" class="mt-2">
-                                @csrf
-                                <button type="submit" onclick="return confirm('Are you sure you want to cancel this ticket?')" class="w-full rounded-xl bg-red-100 text-red-700 py-2 text-sm font-bold transition hover:bg-red-200">
-                                    Cancel Ticket
-                                </button>
-                            </form>
-                        @else
-                            <p class="text-slate-400 italic text-sm text-center py-8">No ticket currently at intake window.</p>
-                        @endif
+                        <div class="space-y-3">
+                            @forelse ($servingIntake as $windowId => $serving)
+                                <article class="rounded-xl border-2 border-blue-200 bg-white p-4">
+                                    <div class="flex flex-wrap items-center justify-between gap-2">
+                                        <span class="rounded-full bg-blue-100 px-3 py-1 text-xs font-bold text-blue-800">Records Window {{ $serving->window_id ?? $windowId }}</span>
+                                        <span class="font-mono text-lg font-bold text-blue-700">{{ $serving->display_number }}</span>
+                                    </div>
+                                    <h4 class="mt-2 font-bold text-slate-900">{{ $serving->purpose }}</h4>
+                                    <p class="mt-1 text-xs text-slate-500">Student: {{ $serving->user?->name ?? 'N/A' }}</p>
+                                    @if ($serving->notes)
+                                        <p class="mt-1 text-xs italic text-slate-500">Notes: {{ $serving->notes }}</p>
+                                    @endif
+                                    <form action="{{ route('records.forward.accounting', $serving) }}" method="POST" class="mt-4 space-y-3">
+                                        @csrf
+                                        <div>
+                                            <label for="amount-{{ $serving->id }}" class="mb-1 block text-xs font-semibold text-slate-600">Amount Due (₱)</label>
+                                            <input id="amount-{{ $serving->id }}" type="number" step="0.01" min="0" name="amount_due" value="{{ old('amount_due', $serving->amount_due) }}" required class="w-full rounded-lg border-slate-300 text-sm focus:border-blue-600 focus:ring-blue-600">
+                                        </div>
+                                        <button type="submit" class="w-full rounded-lg bg-emerald-600 px-4 py-2.5 text-sm font-bold text-white hover:bg-emerald-700">Save Fee &amp; Forward to Accounting</button>
+                                    </form>
+                                    <div class="mt-2 grid grid-cols-2 gap-2">
+                                        <form action="{{ route('records.hold', $serving) }}" method="POST">
+                                            @csrf
+                                            <button class="w-full rounded-lg bg-amber-100 px-3 py-2 text-xs font-bold text-amber-800 hover:bg-amber-200">Put on Hold</button>
+                                        </form>
+                                        <form action="{{ route('records.cancel', $serving) }}" method="POST" onsubmit="return confirm('Cancel this unpaid ticket?')">
+                                            @csrf
+                                            <button class="w-full rounded-lg bg-red-50 px-3 py-2 text-xs font-bold text-red-700 hover:bg-red-100">Cancel Ticket</button>
+                                        </form>
+                                    </div>
+                                </article>
+                            @empty
+                                <div class="rounded-xl border border-dashed border-slate-200 py-10 text-center text-sm italic text-slate-400">No tickets are currently being served at Intake.</div>
+                            @endforelse
+                        </div>
                     </div>
                 </div>
+            </section>
 
-                <!-- 2. RELEASE PANEL -->
-                <div class="space-y-6">
-                    <!-- Release Queue List -->
-                    <div class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
-                        <div class="flex flex-wrap items-center justify-between gap-4 mb-4">
+            {{-- Release workflow --}}
+            <section class="space-y-4">
+                <div class="flex flex-wrap items-end justify-between gap-3">
+                    <div>
+                        <h2 class="text-xl font-bold text-slate-800">Records Release</h2>
+                        <p class="mt-1 text-xs text-slate-500">Paid documents ready for pickup. Release shares the same ten physical Records windows.</p>
+                    </div>
+                    <span class="rounded-full bg-indigo-100 px-3 py-1 text-xs font-semibold text-indigo-800">
+                        {{ $releaseQueue->count() }} Waiting
+                    </span>
+                </div>
+
+                <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
+                    <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+                        <div class="mb-5 flex flex-wrap items-center justify-between gap-3">
                             <div>
-                                <h3 class="text-lg font-bold text-slate-800">Release Queue (Ready for Pickup)</h3>
-                                <p class="text-xs text-slate-500">Paid documents ready for final release</p>
+                                <h3 class="font-bold text-slate-800">Release Queue</h3>
+                                <p class="mt-0.5 text-xs text-slate-500">Paid requests awaiting document pickup.</p>
                             </div>
-                            <form action="{{ route('records.call.release') }}" method="POST" class="flex items-center gap-2">
+                            <form action="{{ route('records.call.release') }}" method="POST" class="flex flex-wrap items-center gap-2">
                                 @csrf
-                                <select name="window_id" aria-label="Release Window" class="border-slate-300 rounded-xl text-sm text-slate-700 focus:border-indigo-600 focus:ring-indigo-600">
-                                    @for($i = 1; $i <= 10; $i++)
-                                        <option value="{{ $i }}" @selected((int) $defaultReleaseWindow === $i)>Window {{ $i }}</option>
-                                    @endfor
+                                <label for="release-window" class="sr-only">Select Records window for Release</label>
+                                <select id="release-window" name="window_id" required class="rounded-lg border-slate-300 text-sm focus:border-indigo-600 focus:ring-indigo-600" {{ $availableRecordsWindows->isEmpty() ? 'disabled' : '' }}>
+                                    @forelse ($availableRecordsWindows as $window)
+                                        <option value="{{ $window }}" @selected($defaultRecordsWindow === (int) $window)>Window {{ $window }}</option>
+                                    @empty
+                                        <option value="">All Records windows occupied</option>
+                                    @endforelse
                                 </select>
-                                <button type="submit" class="rounded-xl bg-indigo-600 px-4 py-2 text-sm font-bold text-white shadow transition hover:bg-indigo-700">
-                                    Call Next Release
-                                </button>
+                                <button type="submit" {{ $availableRecordsWindows->isEmpty() ? 'disabled' : '' }} class="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-bold text-white hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50">Call Next Release</button>
                             </form>
                         </div>
 
-                        <ul class="space-y-2 max-h-60 overflow-y-auto pr-1">
-                            @forelse($releaseList as $ticket)
-                                <li class="border border-slate-100 p-3 rounded-xl flex justify-between items-center bg-slate-50">
-                                    <div>
-                                        <span class="font-mono font-bold text-indigo-600">{{ $ticket->display_number ?? $ticket->ticket_number }}</span> - {{ $ticket->purpose }}
-                                        <span class="text-xs text-slate-500 block mt-0.5">User: {{ $ticket->user->name ?? 'N/A' }}</span>
+                        <ul class="max-h-[360px] space-y-3 overflow-y-auto pr-1">
+                            @forelse ($releaseQueue as $ticket)
+                                <li class="rounded-xl border border-slate-100 bg-slate-50 p-4">
+                                    <div class="flex flex-wrap items-center justify-between gap-2">
+                                        <span class="font-mono text-base font-bold text-indigo-700">{{ $ticket->display_number }}</span>
+                                        <span class="text-xs text-slate-500">{{ $ticket->updated_at?->format('M d, Y h:i A') }}</span>
                                     </div>
+                                    <p class="mt-1 text-sm font-medium text-slate-800">{{ $ticket->purpose }}</p>
+                                    <p class="mt-1 text-xs text-slate-500">Student: {{ $ticket->user?->name ?? 'N/A' }}</p>
                                 </li>
                             @empty
-                                <li class="text-slate-400 italic text-sm text-center py-4">No tickets waiting for release.</li>
+                                <li class="rounded-xl border border-dashed border-slate-200 py-8 text-center text-sm italic text-slate-400">No tickets waiting for release.</li>
                             @endforelse
                         </ul>
                     </div>
 
-                    <!-- Currently Serving Release -->
-                    <div class="rounded-2xl border-2 border-indigo-500 bg-white p-6 shadow-sm sm:p-8">
-                        <h3 class="text-lg font-bold text-slate-800 mb-1">Currently Serving (Release Window)</h3>
-                        <p class="text-xs text-slate-500 mb-4">Active release window ticket</p>
+                    <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
+                        <div class="mb-5">
+                            <h3 class="font-bold text-slate-800">Currently Serving — Release</h3>
+                            <p class="mt-0.5 text-xs text-slate-500">Document pickup at Records windows.</p>
+                        </div>
 
-                        @if($servingRelease)
-                            <div class="mb-4 rounded-xl bg-indigo-50 p-4 border border-indigo-100">
-                                <div class="flex items-center justify-between">
-                                    <span class="text-xs font-bold uppercase tracking-wider text-indigo-600">Document for Release</span>
-                                    <span class="font-mono text-sm font-bold text-indigo-700">{{ $servingRelease->display_number ?? $servingRelease->ticket_number }}</span>
-                                </div>
-                                <div class="text-xl font-extrabold text-slate-900 mt-1">{{ $servingRelease->purpose }}</div>
-                                <p class="text-xs text-slate-600 mt-1">Student: <span class="font-medium">{{ $servingRelease->user->name ?? 'N/A' }}</span></p>
-                            </div>
-
-                            <form action="{{ route('records.complete', $servingRelease) }}" method="POST">
-                                @csrf
-                                <button type="submit" class="w-full rounded-xl bg-emerald-600 py-3 text-sm font-bold text-white shadow transition hover:bg-emerald-700">
-                                    Mark as Released & Complete
-                                </button>
-                            </form>
-                        @else
-                            <p class="text-slate-400 italic text-sm text-center py-8">No ticket currently at release window.</p>
-                        @endif
+                        <div class="space-y-3">
+                            @forelse ($servingRelease as $windowId => $serving)
+                                <article class="rounded-xl border-2 border-indigo-200 bg-white p-4">
+                                    <div class="flex flex-wrap items-center justify-between gap-2">
+                                        <span class="rounded-full bg-indigo-100 px-3 py-1 text-xs font-bold text-indigo-800">Records Window {{ $serving->window_id ?? $windowId }}</span>
+                                        <span class="font-mono text-lg font-bold text-indigo-700">{{ $serving->display_number }}</span>
+                                    </div>
+                                    <h4 class="mt-2 font-bold text-slate-900">{{ $serving->purpose }}</h4>
+                                    <p class="mt-1 text-xs text-slate-500">Student: {{ $serving->user?->name ?? 'N/A' }}</p>
+                                    <div class="mt-4 grid grid-cols-2 gap-2">
+                                        <form action="{{ route('records.hold', $serving) }}" method="POST">
+                                            @csrf
+                                            <button class="w-full rounded-lg bg-amber-100 px-3 py-2 text-xs font-bold text-amber-800 hover:bg-amber-200">Put on Hold</button>
+                                        </form>
+                                        <form action="{{ route('records.complete', $serving) }}" method="POST" onsubmit="return confirm('Confirm that this document has been released?')">
+                                            @csrf
+                                            <button class="w-full rounded-lg bg-emerald-600 px-3 py-2 text-xs font-bold text-white hover:bg-emerald-700">Mark as Released</button>
+                                        </form>
+                                    </div>
+                                    <p class="mt-2 text-[11px] text-slate-500">Paid Release tickets cannot be cancelled.</p>
+                                </article>
+                            @empty
+                                <div class="rounded-xl border border-dashed border-slate-200 py-10 text-center text-sm italic text-slate-400">No tickets are currently being served for Release.</div>
+                            @endforelse
+                        </div>
                     </div>
                 </div>
+            </section>
 
-            </div>
+            {{-- Held tickets --}}
+            <section class="space-y-4">
+                <div>
+                    <h2 class="text-xl font-bold text-slate-800">Held Tickets (No-Show)</h2>
+                    <p class="mt-1 text-xs text-slate-500">Recalling a ticket requires selecting an available Records window.</p>
+                </div>
+
+                <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
+                    <div class="rounded-2xl border border-amber-200 bg-amber-50/60 p-5 shadow-sm sm:p-6">
+                        <h3 class="mb-4 font-bold text-amber-900">Held Intake Tickets</h3>
+                        <div class="space-y-3">
+                            @forelse ($heldIntake as $ticket)
+                                <article class="rounded-xl border border-amber-200 bg-white p-4">
+                                    <div class="flex flex-wrap items-center justify-between gap-2">
+                                        <span class="font-mono text-lg font-bold text-amber-700">{{ $ticket->display_number }}</span>
+                                        <span class="rounded-full bg-amber-100 px-2 py-1 text-[10px] font-bold uppercase text-amber-800">Intake</span>
+                                    </div>
+                                    <p class="mt-1 text-sm font-medium text-slate-800">{{ $ticket->purpose }}</p>
+                                    <p class="mt-1 text-xs text-slate-500">Student: {{ $ticket->user?->name ?? 'N/A' }}</p>
+                                    <div class="mt-4 space-y-2">
+                                        <form action="{{ route('records.recall', $ticket) }}" method="POST" class="flex gap-2">
+                                            @csrf
+                                            <select name="window_id" required class="min-w-0 flex-1 rounded-lg border-slate-300 text-xs" {{ $availableRecordsWindows->isEmpty() ? 'disabled' : '' }}>
+                                                @forelse ($availableRecordsWindows as $window)
+                                                    <option value="{{ $window }}" @selected($defaultRecordsWindow === (int) $window)>Window {{ $window }}</option>
+                                                @empty
+                                                    <option value="">No window available</option>
+                                                @endforelse
+                                            </select>
+                                            <button type="submit" {{ $availableRecordsWindows->isEmpty() ? 'disabled' : '' }} class="rounded-lg bg-blue-600 px-3 py-2 text-xs font-bold text-white hover:bg-blue-700 disabled:opacity-50">Recall</button>
+                                        </form>
+                                        <form action="{{ route('records.cancel', $ticket) }}" method="POST" onsubmit="return confirm('Cancel this unpaid Intake ticket?')">
+                                            @csrf
+                                            <button class="w-full rounded-lg bg-red-50 px-3 py-2 text-xs font-bold text-red-700 hover:bg-red-100">Cancel Unpaid Ticket</button>
+                                        </form>
+                                    </div>
+                                </article>
+                            @empty
+                                <p class="rounded-xl border border-dashed border-amber-200 py-8 text-center text-sm italic text-amber-700/70">No Intake tickets are on hold.</p>
+                            @endforelse
+                        </div>
+                    </div>
+
+                    <div class="rounded-2xl border border-amber-200 bg-amber-50/60 p-5 shadow-sm sm:p-6">
+                        <h3 class="mb-4 font-bold text-amber-900">Held Release Tickets</h3>
+                        <div class="space-y-3">
+                            @forelse ($heldRelease as $ticket)
+                                <article class="rounded-xl border border-amber-200 bg-white p-4">
+                                    <div class="flex flex-wrap items-center justify-between gap-2">
+                                        <span class="font-mono text-lg font-bold text-indigo-700">{{ $ticket->display_number }}</span>
+                                        <span class="rounded-full bg-indigo-100 px-2 py-1 text-[10px] font-bold uppercase text-indigo-800">Release</span>
+                                    </div>
+                                    <p class="mt-1 text-sm font-medium text-slate-800">{{ $ticket->purpose }}</p>
+                                    <p class="mt-1 text-xs text-slate-500">Student: {{ $ticket->user?->name ?? 'N/A' }}</p>
+                                    <form action="{{ route('records.recall', $ticket) }}" method="POST" class="mt-4 flex gap-2">
+                                        @csrf
+                                        <select name="window_id" required class="min-w-0 flex-1 rounded-lg border-slate-300 text-xs" {{ $availableRecordsWindows->isEmpty() ? 'disabled' : '' }}>
+                                            @forelse ($availableRecordsWindows as $window)
+                                                <option value="{{ $window }}" @selected($defaultRecordsWindow === (int) $window)>Window {{ $window }}</option>
+                                            @empty
+                                                <option value="">No window available</option>
+                                            @endforelse
+                                        </select>
+                                        <button type="submit" {{ $availableRecordsWindows->isEmpty() ? 'disabled' : '' }} class="rounded-lg bg-indigo-600 px-3 py-2 text-xs font-bold text-white hover:bg-indigo-700 disabled:opacity-50">Recall for Pickup</button>
+                                    </form>
+                                    <p class="mt-2 text-[11px] text-slate-500">Paid Release tickets cannot be cancelled.</p>
+                                </article>
+                            @empty
+                                <p class="rounded-xl border border-dashed border-amber-200 py-8 text-center text-sm italic text-amber-700/70">No Release tickets are on hold.</p>
+                            @endforelse
+                        </div>
+                    </div>
+                </div>
+            </section>
 
         </div>
     </div>
