@@ -1,172 +1,199 @@
 <x-app-layout>
-    <div class="min-h-screen bg-slate-50 py-10">
+    <x-slot name="header">
+        <h2 class="font-semibold text-xl text-gray-800">Accounting Dashboard</h2>
+    </x-slot>
+
+    @php
+        $servingAccounting = $servingAccounting ?? collect();
+        $queue = $queue ?? collect();
+        $heldAccounting = $heldAccounting ?? collect();
+
+        $occupiedWindows = $servingAccounting->pluck('window_id')
+            ->filter(fn ($id) => $id !== null)
+            ->map(fn ($id) => (int) $id)
+            ->unique()
+            ->values()
+            ->all();
+
+        $availableWindows = collect(range(1, 5))
+            ->diff($occupiedWindows)
+            ->values();
+
+        $defaultWindow = (int) old('window_id', $availableWindows->first() ?? 1);
+        if (!$availableWindows->contains($defaultWindow)) {
+            $defaultWindow = (int) ($availableWindows->first() ?? 1);
+        }
+    @endphp
+
+    <div class="min-h-screen bg-slate-50 py-8">
         <div class="mx-auto max-w-7xl space-y-6 px-4 sm:px-6 lg:px-8">
 
-            <!-- Flash Messages -->
-            @if(session('success')) 
-                <div class="bg-green-100 text-green-800 p-4 rounded-xl shadow-sm border border-green-200">
+            @if (session('success'))
+                <div class="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-800" role="status">
                     {{ session('success') }}
-                </div> 
-            @endif
-            @if(session('error')) 
-                <div class="bg-red-100 text-red-800 p-4 rounded-xl shadow-sm border border-red-200">
-                    {{ session('error') }}
-                </div> 
-            @endif
-
-            <!-- Welcome Card -->
-            <div class="overflow-hidden rounded-2xl bg-gradient-to-r from-emerald-700 to-teal-600 shadow-lg">
-                <div class="flex flex-col gap-6 p-6 text-white sm:flex-row sm:items-center sm:justify-between sm:p-8">
-                    <div>
-                        <p class="text-sm font-medium text-emerald-100">
-                            QFlow Accounting Station
-                        </p>
-                        <h3 class="mt-2 text-2xl font-bold sm:text-3xl">
-                            Welcome, {{ Auth::user()->name }}!
-                        </h3>
-                        <p class="mt-3 max-w-2xl text-sm leading-6 text-emerald-100 sm:text-base">
-                            You are logged in as Accounting Staff. Use this station to assist students with payment-related transactions and inquiries.
-                        </p>
-                    </div>
                 </div>
-            </div>
+            @endif
+            @if (session('error'))
+                <div class="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800" role="alert">
+                    {{ session('error') }}
+                </div>
+            @endif
+            @if ($errors->any())
+                <div class="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800" role="alert">
+                    <p class="mb-1 font-semibold">Please correct the following:</p>
+                    <ul class="list-disc pl-5">
+                        @foreach ($errors->all() as $error)
+                            <li>{{ $error }}</li>
+                        @endforeach
+                    </ul>
+                </div>
+            @endif
 
-            <!-- Two-Panel Layout -->
+            <section class="overflow-hidden rounded-2xl bg-gradient-to-r from-emerald-700 to-teal-600 shadow-lg">
+                <div class="p-6 text-white sm:p-8">
+                    <p class="text-sm font-medium text-emerald-100">QFlow Accounting Station</p>
+                    <h1 class="mt-2 text-2xl font-bold sm:text-3xl">Welcome, {{ Auth::user()->name }}!</h1>
+                    <p class="mt-3 max-w-2xl text-sm leading-6 text-emerald-100 sm:text-base">
+                        Process fee assessments, verify transactions, and forward requests to Cashier.
+                    </p>
+                </div>
+            </section>
+
             <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
-
-                <!-- 1. Accounting Queue (Waiting) -->
-                <div class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8 flex flex-col justify-between">
-                    <div>
-                        <div class="flex items-center justify-between gap-4 mb-6">
-                            <div>
-                                <h3 class="text-lg font-bold text-slate-800">Pending Payments Queue</h3>
-                                <p class="text-xs text-slate-500 mt-0.5">Tickets waiting for accounting verification</p>
-                            </div>
-
-                            <form action="{{ route('accounting.call') }}" method="POST">
-                                @csrf
-                                <input type="hidden" name="window_id" value="{{ Auth::user()->window_id ?? 1 }}">
-                                <button type="submit" class="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-bold text-white shadow transition hover:bg-emerald-700">
-                                    Call Next
-                                </button>
-                            </form>
+                <section class="flex flex-col rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
+                    <div class="mb-6 flex flex-wrap items-center justify-between gap-4">
+                        <div>
+                            <h2 class="text-lg font-bold text-slate-800">Pending Payments Queue</h2>
+                            <p class="mt-0.5 text-xs text-slate-500">Tickets waiting for accounting verification</p>
                         </div>
 
-                        <ul class="space-y-3 max-h-[350px] overflow-y-auto pr-1">
-                            @forelse($queue ?? [] as $ticket)
-                                <li class="border border-slate-100 p-4 rounded-xl flex justify-between items-center bg-slate-50 shadow-sm">
-                                    <div>
-                                        <span class="font-mono font-bold text-emerald-700 text-base">{{ $ticket->display_number }}</span> 
-                                        <span class="text-slate-700 font-medium ml-2">- {{ $ticket->purpose }}</span>
-                                        <span class="text-xs text-slate-500 block mt-1">Fee: ₱{{ number_format($ticket->amount_due ?? 0, 2) }} | User: {{ $ticket->user->name ?? 'N/A' }}</span>
-                                    </div>
-                                </li>
-                            @empty
-                                <li class="text-slate-400 italic text-sm py-6 text-center border border-dashed border-slate-200 rounded-xl">
-                                    No tickets waiting in accounting queue.
-                                </li>
-                            @endforelse
-                        </ul>
+                        <form action="{{ route('accounting.call') }}" method="POST" class="flex flex-wrap items-center gap-2">
+                            @csrf
+                            <label for="accounting-window" class="sr-only">Select Accounting Window</label>
+                            <select id="accounting-window" name="window_id" required
+                                class="rounded-xl border-slate-300 text-sm text-slate-700 focus:border-emerald-600 focus:ring-emerald-600"
+                                {{ $availableWindows->isEmpty() ? 'disabled' : '' }}>
+                                @forelse ($availableWindows as $window)
+                                    <option value="{{ $window }}" @selected($defaultWindow === (int) $window)>Window {{ $window }}</option>
+                                @empty
+                                    <option value="">All windows occupied</option>
+                                @endforelse
+                            </select>
+                            <button type="submit" {{ $availableWindows->isEmpty() ? 'disabled' : '' }}
+                                class="rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-bold text-white shadow transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-50">
+                                Call Next
+                            </button>
+                        </form>
                     </div>
-                </div>
 
-                <!-- 2. Currently Serving Accounting Window -->
-                <div class="rounded-2xl border-2 border-emerald-500 bg-white p-6 shadow-sm sm:p-8 flex flex-col justify-between">
-                    <div>
-                        <h3 class="text-lg font-bold text-slate-800 mb-1">Currently Serving</h3>
-                        <p class="text-xs text-slate-500 mb-6">Active ticket at accounting window</p>
-
-                        @php $serving = \App\Models\Ticket::where('status', 'at_accounting')->first(); @endphp
-                        @if($serving)
-                            <div class="mb-6 rounded-xl bg-emerald-50 p-4 border border-emerald-100">
-                                <div class="flex items-center justify-between">
-                                    <span class="text-xs font-bold uppercase tracking-wider text-emerald-600">Requesting Document</span>
-                                    <span class="font-mono text-sm font-bold text-emerald-700">{{ $serving->display_number ?? $serving->ticket_number }}</span>
+                    <ul class="max-h-[420px] space-y-3 overflow-y-auto pr-1">
+                        @forelse ($queue as $ticket)
+                            <li class="rounded-xl border border-slate-100 bg-slate-50 p-4">
+                                <div class="flex flex-wrap items-start justify-between gap-2">
+                                    <span class="font-mono text-base font-bold text-emerald-700">{{ $ticket->display_number }}</span>
+                                    <span class="text-xs text-slate-500">{{ $ticket->created_at?->format('M d, Y h:i A') }}</span>
                                 </div>
-                                <div class="text-xl font-extrabold text-slate-900 mt-1">{{ $serving->purpose }}</div>
+                                <p class="mt-1 font-medium text-slate-800">{{ $ticket->purpose }}</p>
+                                <p class="mt-1 text-xs text-slate-500">
+                                    Fee: ₱{{ number_format((float) ($ticket->amount_due ?? 0), 2) }}
+                                    <span class="mx-1">|</span>
+                                    Student: {{ $ticket->user?->name ?? 'N/A' }}
+                                </p>
+                            </li>
+                        @empty
+                            <li class="rounded-xl border border-dashed border-slate-200 py-8 text-center text-sm italic text-slate-400">
+                                No tickets waiting in the Accounting queue.
+                            </li>
+                        @endforelse
+                    </ul>
+                </section>
+
+                <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
+                    <div class="mb-5">
+                        <h2 class="text-lg font-bold text-slate-800">Currently Serving</h2>
+                        <p class="text-xs text-slate-500">Active tickets across Accounting Windows 1–5</p>
+                    </div>
+
+                    <div class="space-y-4">
+                        @forelse ($servingAccounting as $windowId => $serving)
+                            <article class="rounded-xl border-2 border-emerald-200 bg-white p-4">
+                                <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+                                    <span class="rounded-full bg-emerald-100 px-3 py-1 text-xs font-bold text-emerald-800">
+                                        Accounting Window {{ $serving->window_id ?? $windowId }}
+                                    </span>
+                                    <span class="font-mono text-lg font-bold text-emerald-700">{{ $serving->display_number }}</span>
+                                </div>
+                                <h3 class="text-lg font-extrabold text-slate-900">{{ $serving->purpose }}</h3>
                                 <div class="mt-2 space-y-1 text-sm text-slate-700">
-                                    <p>Fee Due: <span class="font-bold text-emerald-600 text-base">₱{{ number_format($serving->amount_due ?? 0, 2) }}</span></p>
-                                    <p class="text-xs text-slate-600">Student: <span class="font-medium">{{ $serving->user->name ?? 'N/A' }}</span></p>
-                                    @if(!empty($serving->notes))
-                                        <p class="text-xs text-slate-500 italic">Notes: "{{ $serving->notes }}"</p>
+                                    <p>Fee Due: <strong class="text-emerald-700">₱{{ number_format((float) ($serving->amount_due ?? 0), 2) }}</strong></p>
+                                    <p class="text-xs text-slate-600">Student: {{ $serving->user?->name ?? 'N/A' }}</p>
+                                    @if ($serving->notes)
+                                        <p class="text-xs italic text-slate-500">Notes: {{ $serving->notes }}</p>
                                     @endif
                                 </div>
-                            </div>
-                            
-                            <div class="space-y-3">
-                                <!-- Sign & Forward to Cashier -->
-                                <form action="{{ route('accounting.forward.cashier', $serving) }}" method="POST">
-                                    @csrf
-                                    <button type="submit" class="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 px-5 py-3 text-sm font-bold text-white shadow transition hover:bg-emerald-700">
-                                        Sign & Forward to Cashier
-                                    </button>
-                                </form>
-
-                                <!-- Return to Records -->
-                                <form action="{{ route('accounting.return.records', $serving) }}" method="POST">
-                                    @csrf
-                                    <button type="submit" onclick="return confirm('Return this ticket back to records intake?')" class="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-amber-100 text-amber-800 px-5 py-2.5 text-sm font-bold shadow-sm transition hover:bg-amber-200">
-                                        Return to Records
-                                    </button>
-                                </form>
-
-                                <!-- HOLD BUTTON -->
-                                <form action="{{ route('accounting.hold', $serving) }}" method="POST">
-                                    @csrf
-                                    <button type="submit" class="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-slate-100 text-slate-700 px-5 py-2.5 text-sm font-bold shadow-sm transition hover:bg-slate-200">
-                                        Put on Hold (No-Show)
-                                    </button>
-                                </form>
-                            </div>
-                        @else
-                            <div class="flex flex-col items-center justify-center py-12 text-center">
-                                <div class="flex h-12 w-12 items-center justify-center rounded-xl bg-slate-100 text-slate-400 mb-3">
-                                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
-                                    </svg>
+                                <div class="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-3">
+                                    <form action="{{ route('accounting.forward.cashier', $serving) }}" method="POST">
+                                        @csrf
+                                        <button class="w-full rounded-lg bg-emerald-600 px-3 py-2 text-xs font-bold text-white hover:bg-emerald-700">Sign &amp; Forward</button>
+                                    </form>
+                                    <form action="{{ route('accounting.return.records', $serving) }}" method="POST" onsubmit="return confirm('Return this ticket to Records Intake?')">
+                                        @csrf
+                                        <button class="w-full rounded-lg bg-amber-100 px-3 py-2 text-xs font-bold text-amber-800 hover:bg-amber-200">Return to Records</button>
+                                    </form>
+                                    <form action="{{ route('accounting.hold', $serving) }}" method="POST">
+                                        @csrf
+                                        <button class="w-full rounded-lg bg-slate-100 px-3 py-2 text-xs font-bold text-slate-700 hover:bg-slate-200">Put on Hold</button>
+                                    </form>
                                 </div>
-                                <p class="text-slate-500 italic text-sm">No one currently at accounting window.</p>
-                                <p class="text-xs text-slate-400 mt-1">Click "Call Next" from the queue to pull a ticket.</p>
+                            </article>
+                        @empty
+                            <div class="rounded-xl border border-dashed border-slate-200 py-10 text-center">
+                                <p class="text-sm italic text-slate-500">No tickets are currently being served.</p>
+                                <p class="mt-1 text-xs text-slate-400">Call a ticket from the queue using an available window.</p>
                             </div>
-                        @endif
+                        @endforelse
                     </div>
-                </div>
+                </section>
             </div>
 
-            <!-- HELD ACCOUNTING TICKETS -->
-            @if($heldAccounting->count() > 0)
-            <h2 class="text-xl font-bold text-slate-800 mt-10 mb-4 border-b pb-2">Held Tickets (No-Show)</h2>
-            <div class="rounded-2xl border border-amber-200 bg-amber-50/50 p-6 shadow-sm">
-                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                    @foreach($heldAccounting as $ticket)
-                        <div class="border border-amber-200 bg-white rounded-xl p-4 flex flex-col justify-between">
-                            <div>
-                                <div class="flex justify-between items-start">
-                                    <div>
-                                        <span class="font-mono font-bold text-amber-700 text-lg">{{ $ticket->display_number }}</span>
-                                        @if(!$ticket->created_at->isToday())
-                                            <span class="ml-1 text-[10px] font-bold text-red-600 bg-red-100 px-1.5 py-0.5 rounded border border-red-200">From {{ $ticket->created_at->format('M d') }}</span>
-                                        @endif
+            @if ($heldAccounting->isNotEmpty())
+                <section class="rounded-2xl border border-amber-200 bg-amber-50/60 p-6 shadow-sm sm:p-8">
+                    <div class="mb-4">
+                        <h2 class="text-lg font-bold text-amber-900">Held Accounting Tickets</h2>
+                        <p class="text-xs text-amber-800">Recall a ticket to any available Accounting window, or cancel an unpaid ticket.</p>
+                    </div>
+                    <div class="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+                        @foreach ($heldAccounting as $ticket)
+                            <article class="flex flex-col justify-between rounded-xl border border-amber-200 bg-white p-4">
+                                <div>
+                                    <div class="flex flex-wrap items-center justify-between gap-2">
+                                        <span class="font-mono text-lg font-bold text-amber-700">{{ $ticket->display_number }}</span>
+                                        <span class="rounded-full bg-amber-100 px-2 py-1 text-[10px] font-bold uppercase text-amber-800">On Hold</span>
                                     </div>
-                                    <span class="text-xs font-bold text-amber-600 uppercase tracking-wider bg-amber-100 px-2 py-1 rounded">On Hold</span>
+                                    <p class="mt-1 text-sm font-medium text-slate-800">{{ $ticket->purpose }}</p>
+                                    <p class="mt-1 text-xs text-slate-500">Student: {{ $ticket->user?->name ?? 'N/A' }}</p>
                                 </div>
-                                <p class="text-sm font-medium text-slate-800 mt-1">{{ $ticket->purpose }}</p>
-                                <p class="text-xs text-slate-600 mt-1">Student: {{ $ticket->user->name ?? 'N/A' }}</p>
-                            </div>
-                            <div class="mt-4 flex gap-2">
-                                <form action="{{ route('accounting.recall', $ticket) }}" method="POST" class="flex-1">
-                                    @csrf
-                                    <button type="submit" class="w-full rounded-lg bg-emerald-600 text-white py-1.5 text-xs font-bold shadow hover:bg-emerald-700">Recall</button>
-                                </form>
-                                <form action="{{ route('accounting.return.records', $ticket) }}" method="POST" class="flex-1">
-                                    @csrf
-                                    <button type="submit" onclick="return confirm('Send back to Records?')" class="w-full rounded-lg bg-red-600 text-white py-1.5 text-xs font-bold shadow hover:bg-red-700">Cancel</button>
-                                </form>
-                            </div>
-                        </div>
-                    @endforeach
-                </div>
-            </div>
+                                <div class="mt-4 space-y-2">
+                                    <form action="{{ route('accounting.recall', $ticket) }}" method="POST" class="flex gap-2">
+                                        @csrf
+                                        <select name="window_id" required class="min-w-0 flex-1 rounded-lg border-slate-300 text-xs" {{ $availableWindows->isEmpty() ? 'disabled' : '' }}>
+                                            @forelse ($availableWindows as $window)
+                                                <option value="{{ $window }}">Window {{ $window }}</option>
+                                            @empty
+                                                <option value="">No window available</option>
+                                            @endforelse
+                                        </select>
+                                        <button type="submit" {{ $availableWindows->isEmpty() ? 'disabled' : '' }} class="rounded-lg bg-emerald-600 px-3 py-2 text-xs font-bold text-white hover:bg-emerald-700 disabled:opacity-50">Recall</button>
+                                    </form>
+                                    <form action="{{ route('accounting.cancel', $ticket) }}" method="POST" onsubmit="return confirm('Cancel this unpaid ticket?')">
+                                        @csrf
+                                        <button type="submit" class="w-full rounded-lg bg-red-50 px-3 py-2 text-xs font-bold text-red-700 hover:bg-red-100">Cancel Unpaid Ticket</button>
+                                    </form>
+                                </div>
+                            </article>
+                        @endforeach
+                    </div>
+                </section>
             @endif
 
         </div>

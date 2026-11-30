@@ -3,87 +3,222 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#0f172a">
     <title>QFlow Public Display</title>
     @vite(['resources/css/app.css', 'resources/js/app.js', 'resources/js/display.js'])
     <style>
-        body { background-color: #0f172a; color: white; font-family: sans-serif; margin: 0; padding: 2rem; }
-        .grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2rem; text-align: center; }
-        .column { background-color: #1e293b; padding: 2rem; border-radius: 1rem; }
-        .title { font-size: 1.5rem; font-weight: bold; color: #94a3b8; text-transform: uppercase; letter-spacing: 2px; margin-bottom: 1rem; }
-        .ticket-row { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #334155; padding: 1rem 0; gap: 1rem; }
-        .window-num { font-size: 1.5rem; color: #cbd5e1; font-weight: 600; }
-        .ticket-num { font-size: 5rem; line-height: 1; font-family: monospace; font-weight: bold; color: #60a5fa; }
-        .release-section { margin-top: 2rem; background-color: #1e293b; padding: 2rem; border-radius: 1rem; text-align: center; }
-        .release-ticket-num { font-size: 5.5rem; line-height: 1; font-family: monospace; font-weight: bold; color: #4ade80; }
-        .connection-lost { display: none; background: #ef4444; color: #ffffff; text-align: center; padding: 1rem; font-weight: bold; font-size: 1.125rem; border-radius: 0.5rem; margin-bottom: 1rem; }
-        .directory-section { margin-top: 2rem; background-color: #1e293b; padding: 1.5rem 2rem; border-radius: 1rem; border: 1px solid #334155; }
-        .directory-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem; margin-top: 0.75rem; text-align: left; }
-        .directory-card { background-color: #0f172a; padding: 1rem; border-radius: 0.75rem; border: 1px solid #334155; }
-        .directory-label { font-weight: bold; font-size: 0.95rem; margin-bottom: 0.25rem; }
-        .directory-desc { font-size: 0.85rem; color: #94a3b8; }
+        * { box-sizing: border-box; }
+
+        body {
+            min-height: 100vh;
+            margin: 0;
+            padding: clamp(0.75rem, 2.5vw, 2rem);
+            overflow-x: hidden;
+            background: #0f172a;
+            color: #fff;
+            font-family: Inter, ui-sans-serif, system-ui, sans-serif;
+        }
+
+        .display-shell {
+            width: min(100%, 1600px);
+            margin: 0 auto;
+        }
+
+        .page-title {
+            margin: 0 0 clamp(1rem, 3vw, 2rem);
+            color: #fff;
+            font-size: clamp(1.5rem, 3vw, 2.5rem);
+            font-weight: 800;
+            letter-spacing: 0.04em;
+            text-align: center;
+            text-transform: uppercase;
+        }
+
+        .display-grid {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr);
+            gap: 1rem;
+        }
+
+        .column, .release-section, .directory-section {
+            min-width: 0;
+            padding: clamp(1rem, 2vw, 2rem);
+            border: 1px solid #334155;
+            border-radius: 1rem;
+            background: #1e293b;
+        }
+
+        .column-title, .section-title {
+            margin: 0 0 0.75rem;
+            color: #cbd5e1;
+            font-size: clamp(1rem, 1.8vw, 1.5rem);
+            font-weight: 800;
+            letter-spacing: 0.08em;
+            text-align: center;
+            text-transform: uppercase;
+        }
+
+        .ticket-list {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr);
+            gap: 0.5rem;
+        }
+
+        .ticket-row {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) auto;
+            align-items: center;
+            gap: 0.5rem;
+            min-width: 0;
+            padding: 0.85rem 0;
+            border-bottom: 1px solid #334155;
+        }
+
+        .ticket-row:last-child { border-bottom: 0; }
+
+        .window-num {
+            min-width: 0;
+            color: #cbd5e1;
+            font-size: clamp(0.8rem, 1.3vw, 1.2rem);
+            font-weight: 600;
+            overflow-wrap: anywhere;
+        }
+
+        .ticket-num {
+            color: #60a5fa;
+            font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+            font-size: clamp(1.5rem, 3vw, 3.5rem);
+            font-weight: 900;
+            line-height: 1.05;
+            white-space: nowrap;
+        }
+
+        .release-section { margin-top: 1rem; }
+        .release-section .section-title { color: #4ade80; }
+        .release-section .ticket-num { color: #4ade80; }
+
+        .empty-state {
+            margin: 0;
+            padding: 1.5rem 0.5rem;
+            color: #94a3b8;
+            font-size: 0.9rem;
+            font-style: italic;
+            text-align: center;
+        }
+
+        .connection-lost {
+            margin-bottom: 1rem;
+            padding: 0.8rem 1rem;
+            border-radius: 0.75rem;
+            background: #b91c1c;
+            color: #fff;
+            font-size: 0.9rem;
+            font-weight: 700;
+            text-align: center;
+        }
+
+        .connection-lost[hidden] { display: none; }
+
+        .directory-section { margin-top: 1rem; }
+        .directory-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr));
+            gap: 0.75rem;
+            margin-top: 0.75rem;
+        }
+
+        .directory-card {
+            min-width: 0;
+            padding: 1rem;
+            border: 1px solid #334155;
+            border-radius: 0.75rem;
+            background: #0f172a;
+        }
+
+        .directory-label { margin-bottom: 0.3rem; font-weight: 800; }
+        .directory-desc { color: #94a3b8; font-size: 0.8rem; line-height: 1.45; }
+
+        .last-updated {
+            margin-top: 1.25rem;
+            color: #94a3b8;
+            font-size: 0.8rem;
+            text-align: center;
+        }
+
+        @media (min-width: 640px) {
+            .display-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        }
+
+        @media (min-width: 1100px) {
+            .display-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+        }
+
+        @media (max-width: 420px) {
+            .ticket-row { grid-template-columns: minmax(0, 1fr); gap: 0.35rem; }
+            .ticket-num { font-size: clamp(1.75rem, 10vw, 2.5rem); }
+            .window-num { font-size: 0.85rem; }
+        }
     </style>
 </head>
-<body class="bg-slate-900 text-white">
-
-    <div id="connection-lost" class="connection-lost">Connection Lost — Reconnecting...</div>
-
-    <h1 class="title" style="text-align: center; font-size: 2.25rem; margin-bottom: 2rem; color: #ffffff;">QFlow Now Serving</h1>
-
-    <div class="grid">
-        <!-- RECORDS -->
-        <div class="column">
-            <div class="title">Records</div>
-            <div id="records-list"><p class="window-num">No active window</p></div>
+<body>
+    <main class="display-shell">
+        <div id="connection-lost" class="connection-lost" role="alert" hidden>
+            Connection lost. Reconnecting…
         </div>
 
-        <!-- ACCOUNTING -->
-        <div class="column">
-            <div class="title">Accounting</div>
-            <div id="accounting-list"><p class="window-num">No active window</p></div>
+        <h1 class="page-title">QFlow Now Serving</h1>
+
+        <div class="display-grid">
+            <section class="column" aria-labelledby="records-title">
+                <h2 id="records-title" class="column-title">Records</h2>
+                <div id="records-list" class="ticket-list">
+                    <p class="empty-state">Loading current tickets…</p>
+                </div>
+            </section>
+
+            <section class="column" aria-labelledby="accounting-title">
+                <h2 id="accounting-title" class="column-title">Accounting</h2>
+                <div id="accounting-list" class="ticket-list">
+                    <p class="empty-state">Loading current tickets…</p>
+                </div>
+            </section>
+
+            <section class="column" aria-labelledby="cashier-title">
+                <h2 id="cashier-title" class="column-title">Cashier</h2>
+                <div id="cashier-list" class="ticket-list">
+                    <p class="empty-state">Loading current tickets…</p>
+                </div>
+            </section>
         </div>
 
-        <!-- CASHIER -->
-        <div class="column">
-            <div class="title">Cashier</div>
-            <div id="cashier-list"><p class="window-num">No active window</p></div>
-        </div>
-    </div>
-
-    <!-- RELEASE -->
-    <div class="release-section">
-        <div class="title" style="color: #4ade80;">Release / Pickup</div>
-        <div id="release-list" style="display: flex; flex-wrap: wrap; justify-content: center; gap: 2.5rem;">
-            <p class="window-num">No tickets ready for release</p>
-        </div>
-    </div>
-
-    <!-- STATIC WINDOW DIRECTORY (BR-17) -->
-    <section class="directory-section" aria-label="Window Directory">
-        <div class="title" style="margin-bottom: 0.25rem; font-size: 1rem; color: #cbd5e1;">
-            Window Directory (BR-17)
-        </div>
-        <div class="directory-grid">
-            <div class="directory-card">
-                <div class="directory-label" style="color: #60a5fa;">Records</div>
-                <div class="directory-desc">Document requests, records intake, and verification windows.</div>
+        <section class="release-section" aria-labelledby="release-title">
+            <h2 id="release-title" class="section-title">Release / Pickup — Records Counter</h2>
+            <div id="release-list" class="ticket-list">
+                <p class="empty-state">Loading release tickets…</p>
             </div>
-            <div class="directory-card">
-                <div class="directory-label" style="color: #fbbf24;">Accounting</div>
-                <div class="directory-desc">Assessment, fee computation, and account clearance windows.</div>
-            </div>
-            <div class="directory-card">
-                <div class="directory-label" style="color: #22d3ee;">Cashier</div>
-                <div class="directory-desc">Payment processing and official receipt issuance windows.</div>
-            </div>
-            <div class="directory-card">
-                <div class="directory-label" style="color: #4ade80;">Release</div>
-                <div class="directory-desc">Claiming and release of processed documents and credentials.</div>
-            </div>
-        </div>
-    </section>
+        </section>
 
-    <div style="text-align: center; color: #64748b; margin-top: 2rem; font-size: 0.875rem;">
-        Last Updated: <span id="timestamp">--:--:--</span>
-    </div>
+        <section class="directory-section" aria-label="Window Directory">
+            <h2 class="section-title" style="font-size: 1rem; margin-bottom: 0.25rem;">Window Directory</h2>
+            <div class="directory-grid">
+                <div class="directory-card">
+                    <div class="directory-label" style="color: #60a5fa;">Records — 10 Windows</div>
+                    <div class="directory-desc">Document intake, verification, and release / pickup. Intake and Release share these windows.</div>
+                </div>
+                <div class="directory-card">
+                    <div class="directory-label" style="color: #34d399;">Accounting — 5 Windows</div>
+                    <div class="directory-desc">Assessment, fee computation, and account verification.</div>
+                </div>
+                <div class="directory-card">
+                    <div class="directory-label" style="color: #a78bfa;">Cashier — 5 Windows</div>
+                    <div class="directory-desc">Payment processing and payment confirmation.</div>
+                </div>
+            </div>
+        </section>
+
+        <div class="last-updated">
+            Last Updated: <span id="timestamp">--:--:--</span>
+        </div>
+    </main>
 </body>
 </html>
