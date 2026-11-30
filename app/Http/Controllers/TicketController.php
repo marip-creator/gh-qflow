@@ -27,7 +27,7 @@ class TicketController extends Controller
     {
         $validated = $request->validate([
             'purpose' => ['required', 'string', TicketPurpose::validationRule()],
-            'notes' => ['nullable', 'string', 'max:500'],
+            'notes' => ['required_if:purpose,Others', 'nullable', 'string', 'max:500'],
         ]);
 
         $ticket = $this->ticketService->createTicket(

@@ -13,6 +13,7 @@ class Ticket extends Model
         'ticket_number',
         'user_id',
         'purpose',
+        'notes',
         'status',
         'window_id',
         'called_at',

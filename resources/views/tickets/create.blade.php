@@ -50,7 +50,9 @@
                     {{-- Notes --}}
                     <div class="mt-5">
                         <label for="notes" class="block font-medium text-slate-700 text-sm">
-                            Notes (optional)
+                            Notes
+                            <span id="notes-required-indicator" class="text-red-500" hidden>*</span>
+                            <span id="notes-optional-indicator" class="text-slate-400">(optional)</span>
                         </label>
                         <textarea
                             name="notes"
@@ -60,6 +62,9 @@
                             placeholder="Anything Records should know? e.g. scholarship deadline, urgency"
                             class="mt-1.5 block w-full rounded-lg border-slate-300 px-4 py-3 text-sm shadow-sm focus:border-blue-500 focus:ring-blue-500"
                         >{{ old('notes') }}</textarea>
+                        <p id="notes-required-help" class="mt-1 text-xs text-red-600" hidden>
+                            Please describe the specific document or request when selecting Others.
+                        </p>
                         <p class="mt-1 text-xs text-slate-500">Max 500 characters.</p>
                     </div>
 
@@ -82,4 +87,30 @@
             </div>
         </div>
     </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            const purpose = document.getElementById('purpose');
+            const notes = document.getElementById('notes');
+            const requiredIndicator = document.getElementById('notes-required-indicator');
+            const optionalIndicator = document.getElementById('notes-optional-indicator');
+            const requiredHelp = document.getElementById('notes-required-help');
+
+            function updateNotesRequirement() {
+                const isOthers = purpose.value === 'Others';
+
+                notes.required = isOthers;
+                requiredIndicator.hidden = !isOthers;
+                optionalIndicator.hidden = isOthers;
+                requiredHelp.hidden = !isOthers;
+
+                notes.placeholder = isOthers
+                    ? 'Describe the specific document or request.'
+                    : 'Anything Records should know? e.g. scholarship deadline, urgency';
+            }
+
+            purpose.addEventListener('change', updateNotesRequirement);
+            updateNotesRequirement();
+        });
+    </script>
 </x-app-layout>
