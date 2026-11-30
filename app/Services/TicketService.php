@@ -31,43 +31,30 @@ class TicketService
         'cancelled'               => [],
     ];
 
-public function generateTicketNumber(): string
-{
-    return DB::transaction(function () {
+    public function generateTicketNumber(): string
+    {
+        return DB::transaction(function () {
+            $today = now()->toDateString();
+            $datePrefix = now()->format('ymd');  // e.g. "261104"
 
-        $now = now();
-        $today = $now->toDateString();
-        $datePrefix = $now->format('Ymd');
+            $sequence = QueueSequence::whereNull('station_id')
+                ->where('date', $today)
+                ->lockForUpdate()
+                ->first();
 
-        // Create the daily sequence only if it does not exist.
-        // insertOrIgnore prevents a duplicate-date exception.
-        DB::table('queue_sequence')->insertOrIgnore([
-            'station_id'  => null,
-            'date'        => $today,
-            'last_number' => 0,
-            'created_at'  => $now,
-            'updated_at'  => $now,
-        ]);
+            if (!$sequence) {
+                $sequence = QueueSequence::create([
+                    'station_id'  => null,
+                    'date'        => $today,
+                    'last_number' => 0,
+                ]);
+            }
 
-        // Retrieve the existing daily sequence.
-        $sequence = QueueSequence::where('date', $today)
-            ->lockForUpdate()
-            ->firstOrFail();
+            $sequence->increment('last_number');
 
-        // Increment the daily number.
-        $sequence->increment('last_number');
-
-        $sequence->refresh();
-
-        return 'A-' . $datePrefix . '-' .
-            str_pad(
-                (string) $sequence->last_number,
-                3,
-                '0',
-                STR_PAD_LEFT
-            );
-    });
-}
+            return 'A-' . $datePrefix . '-' . str_pad((string) $sequence->last_number, 3, '0', STR_PAD_LEFT);
+        });
+    }
 
     public function createTicket(User $user, string $purpose, ?string $notes = null): Ticket
     {

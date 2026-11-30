@@ -23,22 +23,15 @@ class TicketController extends Controller
 
     public function store(Request $request)
     {
-        $validated = $request->validate([
-            'purpose' => ['bail', 'required', 'string', 'max:100', TicketPurpose::validationRule()],
+        $request->validate([
+            'purpose' => ['required', 'string', TicketPurpose::validationRule()],
             'notes' => ['nullable', 'string', 'max:500'],
-        ], [
-            'purpose.required' => 'Please select a ticket purpose.',
-            'purpose.in' => 'Please select a valid ticket purpose from the list.',
-            'notes.max' => 'Notes must not exceed 500 characters.',
         ]);
-
-        $notes = isset($validated['notes']) ? trim($validated['notes']) : null;
-        $notes = $notes === '' ? null : $notes;
 
         $ticket = $this->ticketService->createTicket(
             Auth::user(),
-            $validated['purpose'],
-            $notes
+            $request->purpose,
+            $request->notes
         );
 
         return view('tickets.created', compact('ticket'));
@@ -199,20 +192,10 @@ class TicketController extends Controller
     {
         $validated = $request->validate([
             'payment_method' => ['required', 'in:cash,online,waived'],
-            'reference_number' => [
-                'nullable',
-                'required_if:payment_method,online',
-                'string',
-                'max:100',
-                'regex:/^[A-Za-z0-9-]+$/',
-            ],
+            'reference_number' => ['nullable', 'string', 'max:100'],
         ]);
 
         $this->ticketService->assertStationAccess(3);
-
-        if ($validated['payment_method'] !== 'online') {
-            $validated['reference_number'] = null;
-        }
 
         if ($validated['payment_method'] === 'waived' && $ticket->user->role !== 'teacher') {
             return back()->with('error', 'Only teacher requests can be waived.');
