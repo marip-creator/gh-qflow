@@ -226,4 +226,178 @@
 
         </div>
     </div>
+
+
+    @php
+        $ticketIsTerminal = in_array($ticket->status, ['completed', 'cancelled'], true);
+        $isTicketOwner = $ticket->user_id === auth()->id();
+    @endphp
+
+    @if ($isTicketOwner)
+        {{-- This modal opens immediately for terminal tickets or when the live watcher detects completion. --}}
+        <div
+            id="ticket-completion-modal"
+            class="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/60 p-4 {{ $ticketIsTerminal ? '' : 'hidden' }}"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="ticket-completion-title"
+            aria-describedby="ticket-completion-description"
+            aria-hidden="{{ $ticketIsTerminal ? 'false' : 'true' }}"
+            data-current-status="{{ $ticket->status }}"
+            data-state-url="{{ route('tickets.state', ['ticket_number' => $ticket->ticket_number]) }}"
+            data-ticket-number="{{ $ticket->display_number }}"
+        >
+            <div class="w-full max-w-md rounded-2xl bg-white p-7 shadow-2xl ring-1 ring-slate-200">
+                <div
+                    id="ticket-completion-icon"
+                    class="mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-full {{ $ticket->status === 'completed' ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-700' }}"
+                >
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-9 w-9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        @if ($ticket->status === 'completed')
+                            <path d="M20 6L9 17l-5-5" />
+                        @else
+                            <path d="M18 6L6 18M6 6l12 12" />
+                        @endif
+                    </svg>
+                </div>
+
+                <h3 id="ticket-completion-title" class="text-center text-xl font-bold text-slate-900">
+                    {{ $ticket->status === 'completed' ? 'Your request has been completed!' : 'Your ticket was cancelled' }}
+                </h3>
+                <p id="ticket-completion-description" class="mt-3 text-center text-sm leading-6 text-slate-600">
+                    @if ($ticket->status === 'completed')
+                        Ticket <span class="font-semibold text-slate-800">{{ $ticket->display_number }}</span> has been marked as completed. You may return to your dashboard or review the ticket details.
+                    @else
+                        Ticket <span class="font-semibold text-slate-800">{{ $ticket->display_number }}</span> has been cancelled and is no longer part of the active queue.
+                    @endif
+                </p>
+
+                <div class="mt-7 flex flex-col-reverse gap-3 sm:flex-row">
+                    <button
+                        type="button"
+                        id="ticket-completion-stay"
+                        class="inline-flex flex-1 items-center justify-center rounded-lg border border-slate-300 bg-white px-4 py-3 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
+                    >
+                        Stay on Ticket Status
+                    </button>
+                    <a
+                        href="{{ route('dashboard') }}"
+                        class="inline-flex flex-1 items-center justify-center rounded-lg bg-blue-600 px-4 py-3 text-sm font-semibold text-white transition hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
+                    >
+                        Return to Dashboard
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <script>
+            document.addEventListener('DOMContentLoaded', () => {
+                const modal = document.getElementById('ticket-completion-modal');
+                if (!modal) return;
+
+                const title = document.getElementById('ticket-completion-title');
+                const description = document.getElementById('ticket-completion-description');
+                const stayButton = document.getElementById('ticket-completion-stay');
+                const icon = document.getElementById('ticket-completion-icon');
+                const ticketNumber = modal.dataset.ticketNumber || 'your ticket';
+                const stateUrl = modal.dataset.stateUrl;
+                let currentStatus = modal.dataset.currentStatus;
+                let pollingTimer = null;
+
+                const isTerminal = (status) => ['completed', 'cancelled'].includes(status);
+
+                const openModal = (status) => {
+                    if (status === 'completed') {
+                        title.textContent = 'Your request has been completed!';
+                        description.textContent = `Ticket ${ticketNumber} has been marked as completed. You may return to your dashboard or review the ticket details.`;
+                        icon?.classList.remove('bg-red-100', 'text-red-700');
+                        icon?.classList.add('bg-emerald-100', 'text-emerald-700');
+                        if (icon) icon.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" class="h-9 w-9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5" /></svg>';
+                    } else {
+                        title.textContent = 'Your ticket was cancelled';
+                        description.textContent = `Ticket ${ticketNumber} has been cancelled and is no longer part of the active queue.`;
+                        icon?.classList.remove('bg-emerald-100', 'text-emerald-700');
+                        icon?.classList.add('bg-red-100', 'text-red-700');
+                        if (icon) icon.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" class="h-9 w-9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12" /></svg>';
+                    }
+
+                    modal.classList.remove('hidden');
+                    modal.setAttribute('aria-hidden', 'false');
+                    document.body.classList.add('overflow-hidden');
+                    stayButton?.focus();
+
+                    if (pollingTimer) {
+                        window.clearInterval(pollingTimer);
+                        pollingTimer = null;
+                    }
+                };
+
+                const closeModal = () => {
+                    modal.classList.add('hidden');
+                    modal.setAttribute('aria-hidden', 'true');
+                    document.body.classList.remove('overflow-hidden');
+                };
+
+                stayButton?.addEventListener('click', closeModal);
+                modal.addEventListener('click', (event) => {
+                    if (event.target === modal) closeModal();
+                });
+                document.addEventListener('keydown', (event) => {
+                    if (event.key === 'Escape' && !modal.classList.contains('hidden')) {
+                        closeModal();
+                    }
+                });
+
+                // Show the modal immediately when the ticket was already completed/cancelled.
+                if (isTerminal(currentStatus)) {
+                    openModal(currentStatus);
+                    return;
+                }
+
+                // While the owner watches the page, detect when staff complete or cancel the ticket.
+                const checkTicketStatus = async () => {
+                    if (document.visibilityState !== 'visible' || !stateUrl) return;
+
+                    try {
+                        const response = await fetch(stateUrl, {
+                            method: 'GET',
+                            credentials: 'same-origin',
+                            cache: 'no-store',
+                            headers: {
+                                'Accept': 'application/json',
+                                'X-Requested-With': 'XMLHttpRequest'
+                            }
+                        });
+
+                        if (!response.ok) {
+                            if ([401, 403, 404].includes(response.status)) {
+                                window.clearInterval(pollingTimer);
+                                pollingTimer = null;
+                            }
+                            return;
+                        }
+
+                        const data = await response.json();
+                        if (!data.status || data.status === currentStatus) return;
+
+                        currentStatus = data.status;
+
+                        if (data.terminal || isTerminal(data.status)) {
+                            openModal(data.status);
+                        } else {
+                            // Refresh progress, queue position, and station information after a routing change.
+                            window.location.reload();
+                        }
+                    } catch (error) {
+                        // Keep the status page usable during temporary network interruptions.
+                        console.warn('Unable to refresh ticket status right now.', error);
+                    }
+                };
+
+                // Keep requests modest; no polling is done while the browser tab is hidden.
+                pollingTimer = window.setInterval(checkTicketStatus, 8000);
+            });
+        </script>
+    @endif
+
 </x-app-layout>

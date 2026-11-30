@@ -116,8 +116,13 @@ Route::prefix('admin')
         Route::post('/faqs/ambiguous/{log}/dismiss', [FAQController::class, 'dismissAmbiguous'])->name('admin.faqs.ambiguous.dismiss');
     });
 
-// Ticket status page, API, public display, and landing page.
-Route::middleware('auth')->get('/status/{ticket_number}', [TicketController::class, 'show'])->name('tickets.show');
+// Ticket status page and authenticated live-state polling endpoint.
+Route::middleware('auth')->group(function () {
+    Route::get('/status/{ticket_number}', [TicketController::class, 'show'])->name('tickets.show');
+    Route::get('/status/{ticket_number}/state', [TicketController::class, 'state'])->name('tickets.state');
+});
+
+// API, public display, and landing page.
 Route::get('/api/now-serving', [NowServingController::class, 'index'])->name('api.now-serving');
 Route::post('/api/chatbot', [ChatbotController::class, 'ask'])->name('api.chatbot');
 Route::get('/display', fn () => view('display'))->name('display');
