@@ -14,7 +14,7 @@ window.chatbot = function chatbot(config = {}) {
                 || document.querySelector('[data-chat-messages]');
         },
 
-        sendMessage(value = null) {
+        async sendMessage(value = null) {
             const trimmed = (
                 typeof value === 'string' ? value : this.message
             ).trim();
@@ -25,54 +25,49 @@ window.chatbot = function chatbot(config = {}) {
             this.message = '';
             this.showTyping();
 
-            fetch(this.endpoint, {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Accept': 'application/json',
-                    'X-CSRF-TOKEN': this.csrfToken,
-                },
-                body: JSON.stringify({ message: trimmed }),
-            })
-                .then(async (res) => {
-                    const data = await res.json()
-                        .catch(() => ({}));
-
-                    if (!res.ok) {
-                        throw new Error(
-                            data.message || `Request failed (${res.status})`
-                        );
-                    }
-
-                    return data;
-                })
-                .then((data) => {
-                    this.hideTyping();
-
-                    this.appendMessage(
-                        data.reply ?? 'No reply received.',
-                        'bot'
-                    );
-
-                    if (Array.isArray(data.actions)) {
-                        this.appendActions(data.actions);
-                    }
-
-                    if (Array.isArray(data.quick_replies)) {
-                        this.appendQuickReplies(data.quick_replies);
-                    }
-                })
-                .catch((err) => {
-                    this.hideTyping();
-
-                    this.appendMessage(
-                        'The assistant is temporarily unavailable. ' +
-                        'Please try again shortly.',
-                        'bot'
-                    );
-
-                    console.error('QFlow chatbot error:', err);
+            try {
+                const response = await fetch(this.endpoint, {
+                    method: 'POST',
+                    credentials: 'same-origin',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/json',
+                        'X-Requested-With': 'XMLHttpRequest',
+                        'X-CSRF-TOKEN': this.csrfToken,
+                    },
+                    body: JSON.stringify({ message: trimmed }),
                 });
+
+                const data = await response.json().catch(() => ({}));
+
+                if (!response.ok) {
+                    throw new Error(
+                        data.message || `Request failed (${response.status})`
+                    );
+                }
+
+                this.appendMessage(
+                    data.reply ?? 'No reply received.',
+                    'bot'
+                );
+
+                if (Array.isArray(data.actions)) {
+                    this.appendActions(data.actions);
+                }
+
+                if (Array.isArray(data.quick_replies)) {
+                    this.appendQuickReplies(data.quick_replies);
+                }
+            } catch (error) {
+                console.error('QFlow chatbot error:', error);
+                this.appendMessage(
+                    'The assistant is temporarily unavailable. ' +
+                    'Please try again shortly.',
+                    'bot'
+                );
+            } finally {
+                this.hideTyping();
+            }
         },
 
         showTyping() {
@@ -110,6 +105,7 @@ window.chatbot = function chatbot(config = {}) {
             row.className = isUser
                 ? 'flex justify-end'
                 : 'flex justify-start';
+            row.dataset.chatMessage = isUser ? 'user' : 'assistant';
 
             const bubble = document.createElement('div');
 
