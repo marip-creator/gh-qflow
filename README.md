@@ -74,3 +74,25 @@ Open your terminal (VS Code → Terminal → New Terminal) and run:
 ```bash
 git clone -b develop <YOUR_GITHUB_REPO_URL>
 cd qflow
+
+
+## Additional Validation and Completion UX
+
+- Ticket purpose is validated against the central `TicketPurpose::ALL` list on the server.
+- Optional ticket notes are limited to 500 characters, trimmed, and displayed with a live character counter.
+- Online payment requires a reference number; reference values are limited to 100 alphanumeric/hyphen characters.
+- Invalid form submissions return field-level Laravel validation errors.
+- When an owner's ticket reaches `completed`, the ticket status page displays a completion dialog with a **Go to Dashboard** action. The owner's status page refreshes periodically while the ticket is active so the dialog can appear after staff completes it.
+
+## Python Browser Automation (Modules 2–8)
+
+See `automation_tests/README.md`. The suite uses Selenium with Chrome and includes ticket validation, role dashboard access, chatbot interaction, payment UI checks, public display checks, admin page smoke tests, and an end-to-end student ticket/status flow.
+
+Start Laravel with `php artisan serve`, then install and run:
+
+```powershell
+pip install -r automation_tests/requirements.txt
+python -m unittest discover -s automation_tests -p "test_*.py" -v
+```
+
+The automation suite uses the development test users in `DatabaseSeeder.php`. Use a dedicated test database; the suite does not clear or reset your database.

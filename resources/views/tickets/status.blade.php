@@ -220,4 +220,32 @@
 
         </div>
     </div>
+
+    @if ($ticket->status === 'completed' && $ticket->user_id === auth()->id())
+        <div id="ticket-complete-modal" class="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/60 p-4"
+             role="dialog" aria-modal="true" aria-labelledby="ticket-complete-title">
+            <div class="w-full max-w-md rounded-2xl bg-white p-7 text-center shadow-2xl">
+                <div class="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-emerald-100 text-emerald-700">
+                    <svg class="h-8 w-8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="m5 12 4 4L19 6"/>
+                    </svg>
+                </div>
+                <h3 id="ticket-complete-title" class="mt-4 text-xl font-bold text-slate-900">Transaction Completed!</h3>
+                <p class="mt-2 text-sm leading-6 text-slate-600">
+                    Your ticket <strong class="font-mono">{{ $ticket->display_number }}</strong> has been completed.
+                    You may now return to your dashboard.
+                </p>
+                <a href="{{ route('dashboard') }}"
+                   class="mt-6 inline-flex w-full justify-center rounded-lg bg-blue-600 px-5 py-3 text-sm font-semibold text-white hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2">
+                    Go to Dashboard
+                </a>
+            </div>
+        </div>
+    @elseif ($ticket->user_id === auth()->id() && !in_array($ticket->status, ['cancelled', 'completed'], true))
+        <script>
+            // Refresh the owner's status page so the completion popup appears as soon as staff finishes the ticket.
+            window.setInterval(() => window.location.reload(), 10000);
+        </script>
+    @endif
+
 </x-app-layout>
