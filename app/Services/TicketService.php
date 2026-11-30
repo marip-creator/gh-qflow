@@ -69,6 +69,7 @@ class TicketService
                 'ticket_number' => $this->generateTicketNumber(),
                 'user_id' => $user->id,
                 'purpose' => $purpose,
+                'notes' => $notes,
                 'status' => 'waiting_records_intake',
                 'payment_status' => 'unpaid',
                 'window_id' => null,

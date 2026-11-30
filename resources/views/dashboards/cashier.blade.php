@@ -90,6 +90,11 @@
                                     <span class="text-xs text-slate-500">{{ $ticket->updated_at?->format('M d, Y h:i A') }}</span>
                                 </div>
                                 <p class="mt-1 font-medium text-slate-800">{{ $ticket->purpose }}</p>
+                                @if (filled($ticket->notes))
+                                    <p class="mt-1 whitespace-pre-line text-xs text-slate-600">
+                                        <span class="font-semibold">Request Details:</span> {{ $ticket->notes }}
+                                    </p>
+                                @endif
                                 <p class="mt-1 text-xs text-slate-500">
                                     Fee: ₱{{ number_format((float) ($ticket->amount_due ?? 0), 2) }}
                                     <span class="mx-1">|</span>
@@ -120,6 +125,11 @@
                                     <span class="font-mono text-lg font-bold text-violet-700">{{ $serving->display_number }}</span>
                                 </div>
                                 <h3 class="text-lg font-extrabold text-slate-900">{{ $serving->purpose }}</h3>
+                                @if (filled($serving->notes))
+                                    <p class="mt-1 whitespace-pre-line text-xs text-slate-600">
+                                        <span class="font-semibold">Request Details:</span> {{ $serving->notes }}
+                                    </p>
+                                @endif
                                 <div class="mt-2 space-y-1 text-sm text-slate-700">
                                     <p>Amount Due: <strong class="text-emerald-700">₱{{ number_format((float) ($serving->amount_due ?? 0), 2) }}</strong></p>
                                     <p class="text-xs text-slate-600">Student: {{ $serving->user?->name ?? 'N/A' }}</p>
@@ -180,6 +190,11 @@
                                         <span class="rounded-full bg-amber-100 px-2 py-1 text-[10px] font-bold uppercase text-amber-800">On Hold</span>
                                     </div>
                                     <p class="mt-1 text-sm font-medium text-slate-800">{{ $ticket->purpose }}</p>
+                                    @if (filled($ticket->notes))
+                                        <p class="mt-1 whitespace-pre-line text-xs text-slate-600">
+                                            <span class="font-semibold">Request Details:</span> {{ $ticket->notes }}
+                                        </p>
+                                    @endif
                                     <p class="mt-1 text-xs text-slate-500">Fee: ₱{{ number_format((float) ($ticket->amount_due ?? 0), 2) }}</p>
                                     <p class="text-xs text-slate-500">Student: {{ $ticket->user?->name ?? 'N/A' }}</p>
                                 </div>

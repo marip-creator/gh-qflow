@@ -19,6 +19,12 @@
                     <div>
                         <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Purpose</span>
                         <h3 class="text-lg font-bold text-slate-800 mt-0.5">{{ $ticket->purpose }}</h3>
+                        @if (filled($ticket->notes))
+                            <div class="mt-2 rounded-lg bg-slate-50 p-3">
+                                <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">Request Details</p>
+                                <p class="mt-1 whitespace-pre-line text-sm text-slate-700">{{ $ticket->notes }}</p>
+                            </div>
+                        @endif
                     </div>
                     <div class="flex items-center gap-4">
                         <div class="text-right">

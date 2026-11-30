@@ -107,6 +107,11 @@
                                         <span class="text-xs text-slate-500">{{ $ticket->created_at?->format('M d, Y h:i A') }}</span>
                                     </div>
                                     <p class="mt-1 text-sm font-medium text-slate-800">{{ $ticket->purpose }}</p>
+                                    @if (filled($ticket->notes))
+                                        <p class="mt-1 whitespace-pre-line text-xs text-slate-600">
+                                            <span class="font-semibold">Request Details:</span> {{ $ticket->notes }}
+                                        </p>
+                                    @endif
                                     <p class="mt-1 text-xs text-slate-500">Student: {{ $ticket->user?->name ?? 'N/A' }}</p>
                                 </li>
                             @empty
@@ -129,6 +134,11 @@
                                         <span class="font-mono text-lg font-bold text-blue-700">{{ $serving->display_number }}</span>
                                     </div>
                                     <h4 class="mt-2 font-bold text-slate-900">{{ $serving->purpose }}</h4>
+                                    @if (filled($serving->notes))
+                                        <p class="mt-1 whitespace-pre-line text-xs text-slate-600">
+                                            <span class="font-semibold">Request Details:</span> {{ $serving->notes }}
+                                        </p>
+                                    @endif
                                     <p class="mt-1 text-xs text-slate-500">Student: {{ $serving->user?->name ?? 'N/A' }}</p>
                                     @if ($serving->notes)
                                         <p class="mt-1 text-xs italic text-slate-500">Notes: {{ $serving->notes }}</p>
@@ -201,6 +211,11 @@
                                         <span class="text-xs text-slate-500">{{ $ticket->updated_at?->format('M d, Y h:i A') }}</span>
                                     </div>
                                     <p class="mt-1 text-sm font-medium text-slate-800">{{ $ticket->purpose }}</p>
+                                    @if (filled($ticket->notes))
+                                        <p class="mt-1 whitespace-pre-line text-xs text-slate-600">
+                                            <span class="font-semibold">Request Details:</span> {{ $ticket->notes }}
+                                        </p>
+                                    @endif
                                     <p class="mt-1 text-xs text-slate-500">Student: {{ $ticket->user?->name ?? 'N/A' }}</p>
                                 </li>
                             @empty
@@ -223,6 +238,11 @@
                                         <span class="font-mono text-lg font-bold text-indigo-700">{{ $serving->display_number }}</span>
                                     </div>
                                     <h4 class="mt-2 font-bold text-slate-900">{{ $serving->purpose }}</h4>
+                                    @if (filled($serving->notes))
+                                        <p class="mt-1 whitespace-pre-line text-xs text-slate-600">
+                                            <span class="font-semibold">Request Details:</span> {{ $serving->notes }}
+                                        </p>
+                                    @endif
                                     <p class="mt-1 text-xs text-slate-500">Student: {{ $serving->user?->name ?? 'N/A' }}</p>
                                     <div class="mt-4 grid grid-cols-2 gap-2">
                                         <form action="{{ route('records.hold', $serving) }}" method="POST">
@@ -262,6 +282,11 @@
                                         <span class="rounded-full bg-amber-100 px-2 py-1 text-[10px] font-bold uppercase text-amber-800">Intake</span>
                                     </div>
                                     <p class="mt-1 text-sm font-medium text-slate-800">{{ $ticket->purpose }}</p>
+                                    @if (filled($ticket->notes))
+                                        <p class="mt-1 whitespace-pre-line text-xs text-slate-600">
+                                            <span class="font-semibold">Request Details:</span> {{ $ticket->notes }}
+                                        </p>
+                                    @endif
                                     <p class="mt-1 text-xs text-slate-500">Student: {{ $ticket->user?->name ?? 'N/A' }}</p>
                                     <div class="mt-4 space-y-2">
                                         <form action="{{ route('records.recall', $ticket) }}" method="POST" class="flex gap-2">
@@ -297,6 +322,11 @@
                                         <span class="rounded-full bg-indigo-100 px-2 py-1 text-[10px] font-bold uppercase text-indigo-800">Release</span>
                                     </div>
                                     <p class="mt-1 text-sm font-medium text-slate-800">{{ $ticket->purpose }}</p>
+                                    @if (filled($ticket->notes))
+                                        <p class="mt-1 whitespace-pre-line text-xs text-slate-600">
+                                            <span class="font-semibold">Request Details:</span> {{ $ticket->notes }}
+                                        </p>
+                                    @endif
                                     <p class="mt-1 text-xs text-slate-500">Student: {{ $ticket->user?->name ?? 'N/A' }}</p>
                                     <form action="{{ route('records.recall', $ticket) }}" method="POST" class="mt-4 flex gap-2">
                                         @csrf
