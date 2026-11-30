@@ -95,7 +95,7 @@
         <div class="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
             <div class="border-b border-slate-200 px-5 py-4">
                 <h2 class="text-base font-bold text-slate-900">Most frequently unanswered questions</h2>
-                <p class="mt-1 text-xs text-slate-500">Repeated wording is grouped by case, spacing, and punctuation only—not by semantic meaning.</p>
+                <p class="mt-1 text-xs text-slate-500">Repeated wording is grouped by case, spacing, and punctuation only—not by semantic meaning. Administrators can selectively add a reviewed phrase to an existing active FAQ.</p>
             </div>
             @if ($unansweredPatterns->isNotEmpty())
                 <div class="overflow-x-auto">
@@ -110,7 +110,46 @@
                         <tbody class="divide-y divide-slate-100">
                             @foreach ($unansweredPatterns as $pattern)
                                 <tr>
-                                    <td class="max-w-md px-5 py-3 font-medium text-slate-800">{{ $pattern['message'] }}</td>
+                                    <td class="max-w-md px-5 py-3 font-medium text-slate-800">
+                                        <p>{{ $pattern['message'] }}</p>
+                                        <details class="mt-3 rounded-lg border border-slate-200 bg-slate-50 p-3">
+                                            <summary class="cursor-pointer text-xs font-semibold text-blue-700 hover:text-blue-800">
+                                                Use this wording to improve an existing FAQ
+                                            </summary>
+                                            @if ($activeFaqOptions->isNotEmpty())
+                                                <form method="POST" action="{{ route('admin.chatbot.keywords.store') }}" class="mt-3 space-y-3">
+                                                    @csrf
+                                                    <input type="hidden" name="period" value="{{ $period }}">
+                                                    <div>
+                                                        <label class="mb-1 block text-xs font-semibold text-slate-700">Choose the related active FAQ</label>
+                                                        <select name="faq_id" required class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-700">
+                                                            <option value="">Select an FAQ</option>
+                                                            @foreach ($activeFaqOptions as $faqOption)
+                                                                <option value="{{ $faqOption->id }}">{{ ucfirst($faqOption->category) }} — {{ $faqOption->question }}</option>
+                                                            @endforeach
+                                                        </select>
+                                                    </div>
+                                                    <div>
+                                                        <label class="mb-1 block text-xs font-semibold text-slate-700">Keyword phrase to add</label>
+                                                        <input
+                                                            type="text"
+                                                            name="keyword_phrase"
+                                                            value="{{ \Illuminate\Support\Str::limit($pattern['message'], 120, '') }}"
+                                                            maxlength="120"
+                                                            required
+                                                            class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-700"
+                                                        >
+                                                        <p class="mt-1 text-[11px] leading-4 text-slate-500">Edit this into a short, meaningful phrase. Avoid adding the entire question when a few specific words are enough.</p>
+                                                    </div>
+                                                    <button type="submit" class="rounded-lg bg-blue-600 px-3 py-2 text-xs font-semibold text-white hover:bg-blue-700">
+                                                        Add keyword phrase
+                                                    </button>
+                                                </form>
+                                            @else
+                                                <p class="mt-2 text-xs text-slate-500">There are no active FAQs to improve. Activate or create an FAQ first.</p>
+                                            @endif
+                                        </details>
+                                    </td>
                                     <td class="whitespace-nowrap px-5 py-3 text-right font-mono font-bold text-amber-700">{{ number_format($pattern['count']) }}</td>
                                     <td class="whitespace-nowrap px-5 py-3 text-right text-xs text-slate-500">{{ $pattern['latest_at']?->format('M d, Y') ?? '—' }}</td>
                                 </tr>
@@ -121,6 +160,9 @@
             @else
                 <div class="px-5 py-10 text-center text-sm text-slate-500">No unanswered requests were recorded in this period.</div>
             @endif
+            <div class="border-t border-slate-100 px-5 py-3">
+                <a href="{{ route('admin.faqs') }}" class="text-sm font-semibold text-blue-700 hover:text-blue-800">Review unanswered questions or create a new FAQ</a>
+            </div>
         </div>
 
         <div class="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">

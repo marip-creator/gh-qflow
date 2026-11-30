@@ -143,6 +143,11 @@ class ChatbotAnalyticsController extends Controller
         $confusionPairs = $this->buildConfusionPairs($faqClarificationQuery, $faqMap);
         $unansweredPatterns = $this->buildUnansweredPatterns($unansweredQuery);
 
+        $activeFaqOptions = ChatbotFaq::where('is_active', true)
+            ->orderBy('category')
+            ->orderBy('question')
+            ->get(['id', 'category', 'question']);
+
         $builtInCount = (clone $baseQuery)
             ->whereIn('intent_type', [
                 'greeting',
@@ -169,7 +174,8 @@ class ChatbotAnalyticsController extends Controller
             'topMatchedFaqs',
             'keywordReviewFaqs',
             'confusionPairs',
-            'unansweredPatterns'
+            'unansweredPatterns',
+            'activeFaqOptions'
         ));
     }
 
