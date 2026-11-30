@@ -9,6 +9,7 @@ use App\Models\TicketLog;
 use App\Models\User;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use InvalidArgumentException;
 
 class TicketService
@@ -26,7 +27,7 @@ class TicketService
         'held_cashier'            => ['at_cashier', 'cancelled'],
         'waiting_release'         => ['at_release', 'cancelled'],
         'at_release'              => ['completed', 'held_release', 'cancelled'],
-        'held_release'            => ['at_release', 'cancelled'],
+        'held_release'            => ['at_release'],
         'completed'               => [],
         'cancelled'               => [],
     ];
@@ -35,7 +36,7 @@ class TicketService
     {
         return DB::transaction(function () {
             $today = now()->toDateString();
-            $datePrefix = now()->format('ymd');  // e.g. "261104"
+            $datePrefix = now()->format('ymd');
 
             $sequence = QueueSequence::whereNull('station_id')
                 ->where('date', $today)
@@ -44,15 +45,20 @@ class TicketService
 
             if (!$sequence) {
                 $sequence = QueueSequence::create([
-                    'station_id'  => null,
-                    'date'        => $today,
+                    'station_id' => null,
+                    'date' => $today,
                     'last_number' => 0,
                 ]);
             }
 
             $sequence->increment('last_number');
 
-            return 'A-' . $datePrefix . '-' . str_pad((string) $sequence->last_number, 3, '0', STR_PAD_LEFT);
+            return 'A-' . $datePrefix . '-' . str_pad(
+                (string) $sequence->last_number,
+                3,
+                '0',
+                STR_PAD_LEFT
+            );
         });
     }
 
@@ -60,40 +66,44 @@ class TicketService
     {
         return DB::transaction(function () use ($user, $purpose, $notes) {
             $ticket = Ticket::create([
-                'ticket_number'  => $this->generateTicketNumber(),
-                'user_id'        => $user->id,
-                'purpose'        => $purpose,
-                'status'         => 'waiting_records_intake',
+                'ticket_number' => $this->generateTicketNumber(),
+                'user_id' => $user->id,
+                'purpose' => $purpose,
+                'status' => 'waiting_records_intake',
                 'payment_status' => 'unpaid',
+                'window_id' => null,
             ]);
 
             TicketLog::create([
-                'ticket_id'  => $ticket->id,
+                'ticket_id' => $ticket->id,
                 'station_id' => null,
-                'staff_id'   => null,
-                'action'     => 'created',
-                'notes'      => $notes,
+                'staff_id' => null,
+                'action' => 'created',
+                'notes' => $notes,
             ]);
 
             return $ticket;
         });
     }
 
+    /**
+     * Ensure the current user is allowed to operate the requested station.
+     * Admins may supervise any active station; staff must match both role and station assignment.
+     */
     public function assertStationAccess(int $stationId): void
     {
         $user = Auth::user();
 
-        abort_unless($user, 403, 'Authentication is required.');
+        abort_unless($user !== null, 403, 'Authentication is required.');
 
         $station = Station::findOrFail($stationId);
 
         abort_unless(
-            $station->is_active,
+            (bool) $station->is_active,
             403,
             'This station is currently inactive and cannot process tickets.'
         );
 
-        // Administrators may supervise any active station.
         if ($user->role === 'admin') {
             return;
         }
@@ -114,6 +124,48 @@ class TicketService
         );
     }
 
+    /**
+     * Confirm that a selected physical window is not currently serving another ticket.
+     * Records Intake and Release share the same ten-window pool.
+     */
+    public function assertWindowAvailable(int $stationId, int $windowId, ?int $ignoreTicketId = null): void
+    {
+        $maxWindow = match ($stationId) {
+            1 => 10,
+            2, 3 => 5,
+            default => throw new InvalidArgumentException('Invalid station selected.'),
+        };
+
+        if ($windowId < 1 || $windowId > $maxWindow) {
+            throw new InvalidArgumentException("Select a valid window between 1 and {$maxWindow}.");
+        }
+
+        $servingStatuses = match ($stationId) {
+            // One shared physical pool for Records Intake and document Release.
+            1 => ['at_records_intake', 'at_release'],
+            2 => ['at_accounting'],
+            3 => ['at_cashier'],
+        };
+
+        $query = Ticket::whereIn('status', $servingStatuses)
+            ->where('window_id', $windowId);
+
+        if ($ignoreTicketId !== null) {
+            $query->where('id', '<>', $ignoreTicketId);
+        }
+
+        if ($query->exists()) {
+            throw new InvalidArgumentException(
+                "Window {$windowId} is already serving another ticket. Please select an available window."
+            );
+        }
+    }
+
+    /**
+     * Perform a validated ticket transition and write its audit log atomically.
+     * A ticket entering an at_* status must have a selected, available window.
+     * Leaving an at_* status releases that window for the next ticket.
+     */
     public function forwardTicket(
         Ticket $ticket,
         string $nextStatus,
@@ -126,52 +178,76 @@ class TicketService
                 ->lockForUpdate()
                 ->firstOrFail();
 
-            $operatingStationId = $stationId ?? $lockedTicket->currentStationId();
-
-            if ($operatingStationId !== null) {
-                $this->assertStationAccess($operatingStationId);
-            }
-
             if (!$this->isValidTransition($lockedTicket->status, $nextStatus)) {
                 throw new InvalidArgumentException(
                     "Invalid transition: {$lockedTicket->status} → {$nextStatus}"
                 );
             }
 
-            $update = ['status' => $nextStatus];
+            $operatingStationId = $stationId ?? $lockedTicket->currentStationId();
+            $isEnteringService = str_starts_with($nextStatus, 'at_');
 
-            if (str_starts_with($nextStatus, 'at_')) {
-                $update['called_at'] = now();
+            if ($operatingStationId !== null) {
+                // Lock the station row so simultaneous calls at the same station
+                // cannot both claim the same window.
+                Station::whereKey($operatingStationId)
+                    ->lockForUpdate()
+                    ->firstOrFail();
+
+                $this->assertStationAccess($operatingStationId);
             }
 
-            if ($windowId !== null) {
+            if ($isEnteringService) {
+                if ($operatingStationId === null) {
+                    throw new InvalidArgumentException('Unable to determine the station for this ticket.');
+                }
+
+                if ($windowId === null) {
+                    throw new InvalidArgumentException('Select an available window before calling this ticket.');
+                }
+
+                $this->assertWindowAvailable($operatingStationId, $windowId, $lockedTicket->id);
+            }
+
+            $update = ['status' => $nextStatus];
+
+            if ($isEnteringService) {
                 $update['window_id'] = $windowId;
+
+                if (Schema::hasColumn('tickets', 'called_at')) {
+                    $update['called_at'] = now();
+                }
+            } else {
+                // A held, queued, completed, or cancelled ticket no longer
+                // occupies a service window.
+                $update['window_id'] = null;
+
+                if (Schema::hasColumn('tickets', 'called_at')) {
+                    $update['called_at'] = null;
+                }
             }
 
             $lockedTicket->update($update);
 
             TicketLog::create([
-                'ticket_id'  => $lockedTicket->id,
+                'ticket_id' => $lockedTicket->id,
                 'station_id' => $operatingStationId,
-                'staff_id'   => Auth::id(),
-                'action'     => $nextStatus,
-                'notes'      => $notes,
+                'staff_id' => Auth::id(),
+                'action' => $nextStatus,
+                'notes' => $notes,
             ]);
 
             return $lockedTicket->fresh();
         });
     }
 
-    
     public function cancelTicket(Ticket $ticket, string $reason = 'Cancelled'): Ticket
     {
         return DB::transaction(function () use ($ticket, $reason) {
-
             $ticket = Ticket::whereKey($ticket->id)
                 ->lockForUpdate()
                 ->firstOrFail();
 
-            // Block cancellation if payment has been recorded.
             $isPaid = $ticket->payment_status === 'paid'
                 || (bool) ($ticket->is_paid ?? false);
 
@@ -181,57 +257,57 @@ class TicketService
                 );
             }
 
-            // Allow pending, waiting, currently serving, and held tickets.
             $status = $ticket->status;
-
-            $isCancellable =
-                $status === 'pending'
+            $isCancellable = $status === 'pending'
                 || str_starts_with($status, 'waiting_')
                 || str_starts_with($status, 'at_')
                 || str_starts_with($status, 'held_');
 
             if (!$isCancellable) {
-                throw new InvalidArgumentException(
-                    'This ticket can no longer be cancelled.'
-                );
+                throw new InvalidArgumentException('This ticket can no longer be cancelled.');
             }
 
-            // Preserve the station associated with the ticket and enforce
-            // station access when a staff member performs the cancellation.
             $stationId = $ticket->currentStationId();
             $actor = Auth::user();
-
             $isStaff = $actor && in_array($actor->role, [
-                'records',
-                'accounting',
-                'cashier',
-                'admin',
+                'records', 'accounting', 'cashier', 'admin',
             ], true);
 
             if ($isStaff && $stationId !== null) {
                 $this->assertStationAccess($stationId);
             }
 
-            $ticket->update([
+            $update = [
                 'status' => 'cancelled',
-            ]);
+                'window_id' => null,
+            ];
+
+            if (Schema::hasColumn('tickets', 'called_at')) {
+                $update['called_at'] = null;
+            }
+
+            $ticket->update($update);
 
             TicketLog::create([
-                'ticket_id'  => $ticket->id,
+                'ticket_id' => $ticket->id,
                 'station_id' => $stationId,
-                'staff_id'   => $isStaff ? $actor->id : null,
-                'action'     => 'cancelled',
-                'notes'      => $reason,
+                'staff_id' => $isStaff ? $actor->id : null,
+                'action' => 'cancelled',
+                'notes' => $reason,
             ]);
 
             return $ticket->fresh();
         });
     }
 
-
     public function updateStatus(Ticket $ticket, string $newStatus, ?string $notes = null): Ticket
     {
-        return $this->forwardTicket($ticket, $newStatus, $ticket->currentStationId(), $notes);
+        return $this->forwardTicket(
+            $ticket,
+            $newStatus,
+            $ticket->currentStationId(),
+            $notes
+        );
     }
 
     public function getQueuePosition(Ticket $ticket, ?int $stationId = null): int
@@ -248,16 +324,18 @@ class TicketService
     public function getEstimatedWait(int $stationId): int
     {
         $statusKey = $this->waitingStatusFor($stationId);
+
         if (!$statusKey) {
             return 0;
         }
 
         $queueLength = Ticket::where('status', $statusKey)->count();
+
         if ($queueLength === 0) {
             return 0;
         }
 
-        $avgSeconds = $this->computeAvgProcessingSeconds($stationId) ?? 600; // Default to 10 minutes if no data
+        $avgSeconds = $this->computeAvgProcessingSeconds($stationId) ?? 600;
 
         return (int) ceil(($avgSeconds * $queueLength) / 60);
     }
@@ -290,6 +368,7 @@ class TicketService
     protected function computeAvgProcessingSeconds(int $stationId): ?float
     {
         $enterAction = $this->enterActionFor($stationId);
+
         if (!$enterAction) {
             return null;
         }
@@ -310,13 +389,17 @@ class TicketService
             ->get();
 
         $durations = [];
+
         foreach ($exitLogs as $exit) {
             $enter = TicketLog::where('ticket_id', $exit->ticket_id)
                 ->where('action', $enterAction)
+                ->where('created_at', '<', $exit->created_at)
+                ->latest('created_at')
                 ->first();
 
-            if ($enter && $enter->created_at->lt($exit->created_at)) {
+            if ($enter) {
                 $diff = $enter->created_at->diffInSeconds($exit->created_at);
+
                 if ($diff > 0) {
                     $durations[] = $diff;
                 }
