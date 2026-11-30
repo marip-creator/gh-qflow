@@ -4,6 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>QFlow — Queue Management &amp; Records System</title>
+    <link rel="icon" type="image/png" href="{{ asset('images/qflow-logo.png') }}">
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
 <body class="min-h-screen bg-slate-100 font-sans antialiased">
@@ -194,6 +195,8 @@
             © {{ date('Y') }} QFlow — Queue Management &amp; Records System. All rights reserved.
         </div>
     </footer>
+
+    <x-chatbot-widget />
 
 </body>
 </html>

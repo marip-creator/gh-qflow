@@ -1,230 +1,225 @@
-
 <x-app-layout>
     <x-slot name="header">
-        <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-            <div>
-                <h2 class="text-xl font-bold leading-tight text-slate-800">
-                    {{ __('Cashier Station') }}
-                </h2>
-                <p class="mt-1 text-sm text-slate-500">
-                    Manage cashier transactions and assist students with payment services.
-                </p>
-            </div>
-
-            <span class="inline-flex w-fit items-center rounded-full bg-violet-100 px-3 py-1 text-xs font-semibold text-violet-700">
-                Cashier Staff
-            </span>
-        </div>
+        <h2 class="font-semibold text-xl text-gray-800">Cashier Dashboard</h2>
     </x-slot>
 
-    <div class="min-h-screen bg-slate-50 py-10">
+    @php
+        $servingCashier = $servingCashier ?? collect();
+        $queue = $queue ?? collect();
+        $heldCashier = $heldCashier ?? collect();
+
+        $occupiedWindows = $servingCashier->pluck('window_id')
+            ->filter(fn ($id) => $id !== null)
+            ->map(fn ($id) => (int) $id)
+            ->unique()
+            ->values()
+            ->all();
+
+        $availableWindows = collect(range(1, 5))
+            ->diff($occupiedWindows)
+            ->values();
+
+        $defaultWindow = (int) old('window_id', $availableWindows->first() ?? 1);
+        if (!$availableWindows->contains($defaultWindow)) {
+            $defaultWindow = (int) ($availableWindows->first() ?? 1);
+        }
+    @endphp
+
+    <div class="min-h-screen bg-slate-50 py-8">
         <div class="mx-auto max-w-7xl space-y-6 px-4 sm:px-6 lg:px-8">
 
-            <!-- Welcome Card -->
-            <div class="overflow-hidden rounded-2xl bg-gradient-to-r from-violet-700 to-indigo-600 shadow-lg">
-                <div class="flex flex-col gap-6 p-6 text-white sm:flex-row sm:items-center sm:justify-between sm:p-8">
-                    <div>
-                        <p class="text-sm font-medium text-violet-100">
-                            QFlow Cashier Station
-                        </p>
-
-                        <h3 class="mt-2 text-2xl font-bold sm:text-3xl">
-                            Welcome, {{ Auth::user()->name }}!
-                        </h3>
-
-                        <p class="mt-3 max-w-2xl text-sm leading-6 text-violet-100 sm:text-base">
-                            You are logged in as Cashier Staff. Use this station
-                            to assist students with cashier-related transactions
-                            and payment inquiries.
-                        </p>
-                    </div>
-
-                    <div class="flex-shrink-0">
-                        <button
-                            type="button"
-                            onclick="alert('Transaction processing will be available soon!')"
-                            class="inline-flex items-center justify-center gap-2 rounded-xl bg-white px-5 py-3 text-sm font-bold text-violet-700 shadow transition hover:bg-violet-50 focus:outline-none focus:ring-2 focus:ring-white focus:ring-offset-2 focus:ring-offset-violet-700"
-                        >
-                            <svg xmlns="http://www.w3.org/2000/svg"
-                                 class="h-5 w-5"
-                                 viewBox="0 0 24 24"
-                                 fill="none"
-                                 stroke="currentColor"
-                                 stroke-width="2"
-                                 stroke-linecap="round"
-                                 stroke-linejoin="round">
-                                <rect x="2" y="5" width="20" height="14" rx="2"/>
-                                <path d="M2 10h20"/>
-                            </svg>
-                            Process Transaction
-                        </button>
-                    </div>
+            @if (session('success'))
+                <div class="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-800" role="status">
+                    {{ session('success') }}
                 </div>
-            </div>
+            @endif
+            @if (session('error'))
+                <div class="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800" role="alert">
+                    {{ session('error') }}
+                </div>
+            @endif
+            @if ($errors->any())
+                <div class="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800" role="alert">
+                    <p class="mb-1 font-semibold">Please correct the following:</p>
+                    <ul class="list-disc pl-5">
+                        @foreach ($errors->all() as $error)
+                            <li>{{ $error }}</li>
+                        @endforeach
+                    </ul>
+                </div>
+            @endif
 
-            <!-- Overview Cards -->
-            <div class="grid grid-cols-1 gap-6 md:grid-cols-3">
-
-                <!-- Pending Transactions -->
-                <div class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-                    <div class="flex items-center justify-between gap-4">
-                        <div>
-                            <p class="text-sm font-medium text-slate-500">
-                                Pending Transactions
-                            </p>
-                            <p class="mt-2 text-2xl font-bold text-slate-800">
-                                --
-                            </p>
-                        </div>
-
-                        <div class="flex h-12 w-12 items-center justify-center rounded-xl bg-amber-100 text-amber-700">
-                            <svg xmlns="http://www.w3.org/2000/svg"
-                                 class="h-6 w-6"
-                                 viewBox="0 0 24 24"
-                                 fill="none"
-                                 stroke="currentColor"
-                                 stroke-width="2"
-                                 stroke-linecap="round"
-                                 stroke-linejoin="round">
-                                <circle cx="12" cy="12" r="10"/>
-                                <path d="M12 6v6l4 2"/>
-                            </svg>
-                        </div>
-                    </div>
-
-                    <p class="mt-3 text-xs text-slate-500">
-                        Transaction data is not connected yet.
+            <section class="overflow-hidden rounded-2xl bg-gradient-to-r from-violet-700 to-indigo-600 shadow-lg">
+                <div class="p-6 text-white sm:p-8">
+                    <p class="text-sm font-medium text-violet-100">QFlow Cashier Station</p>
+                    <h1 class="mt-2 text-2xl font-bold sm:text-3xl">Welcome, {{ Auth::user()->name }}!</h1>
+                    <p class="mt-3 max-w-2xl text-sm leading-6 text-violet-100 sm:text-base">
+                        Process student payments and forward paid requests to the Records Release queue.
                     </p>
                 </div>
+            </section>
 
-                <!-- Completed Transactions -->
-                <div class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-                    <div class="flex items-center justify-between gap-4">
+            <div class="grid grid-cols-1 gap-6 lg:grid-cols-2">
+                <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
+                    <div class="mb-6 flex flex-wrap items-center justify-between gap-4">
                         <div>
-                            <p class="text-sm font-medium text-slate-500">
-                                Completed Transactions
-                            </p>
-                            <p class="mt-2 text-2xl font-bold text-slate-800">
-                                --
-                            </p>
+                            <h2 class="text-lg font-bold text-slate-800">Payment Queue</h2>
+                            <p class="mt-0.5 text-xs text-slate-500">Tickets waiting for cashier processing</p>
                         </div>
-
-                        <div class="flex h-12 w-12 items-center justify-center rounded-xl bg-emerald-100 text-emerald-700">
-                            <svg xmlns="http://www.w3.org/2000/svg"
-                                 class="h-6 w-6"
-                                 viewBox="0 0 24 24"
-                                 fill="none"
-                                 stroke="currentColor"
-                                 stroke-width="2"
-                                 stroke-linecap="round"
-                                 stroke-linejoin="round">
-                                <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
-                                <path d="m9 11 3 3L22 4"/>
-                            </svg>
-                        </div>
+                        <form action="{{ route('cashier.call') }}" method="POST" class="flex flex-wrap items-center gap-2">
+                            @csrf
+                            <label for="cashier-window" class="sr-only">Select Cashier Window</label>
+                            <select id="cashier-window" name="window_id" required class="rounded-xl border-slate-300 text-sm text-slate-700 focus:border-violet-600 focus:ring-violet-600" {{ $availableWindows->isEmpty() ? 'disabled' : '' }}>
+                                @forelse ($availableWindows as $window)
+                                    <option value="{{ $window }}" @selected($defaultWindow === (int) $window)>Cashier {{ $window }}</option>
+                                @empty
+                                    <option value="">All windows occupied</option>
+                                @endforelse
+                            </select>
+                            <button type="submit" {{ $availableWindows->isEmpty() ? 'disabled' : '' }} class="rounded-xl bg-violet-600 px-4 py-2.5 text-sm font-bold text-white shadow transition hover:bg-violet-700 disabled:cursor-not-allowed disabled:opacity-50">
+                                Call Next
+                            </button>
+                        </form>
                     </div>
 
-                    <p class="mt-3 text-xs text-slate-500">
-                        Completed transaction history will appear here.
-                    </p>
-                </div>
+                    <ul class="max-h-[420px] space-y-3 overflow-y-auto pr-1">
+                        @forelse ($queue as $ticket)
+                            <li class="rounded-xl border border-slate-100 bg-slate-50 p-4">
+                                <div class="flex flex-wrap items-start justify-between gap-2">
+                                    <span class="font-mono text-base font-bold text-violet-700">{{ $ticket->display_number }}</span>
+                                    <span class="text-xs text-slate-500">{{ $ticket->updated_at?->format('M d, Y h:i A') }}</span>
+                                </div>
+                                <p class="mt-1 font-medium text-slate-800">{{ $ticket->purpose }}</p>
+                                @if (filled($ticket->notes))
+                                    <p class="mt-1 whitespace-pre-line text-xs text-slate-600">
+                                        <span class="font-semibold">Request Details:</span> {{ $ticket->notes }}
+                                    </p>
+                                @endif
+                                <p class="mt-1 text-xs text-slate-500">
+                                    Fee: ₱{{ number_format((float) ($ticket->amount_due ?? 0), 2) }}
+                                    <span class="mx-1">|</span>
+                                    Student: {{ $ticket->user?->name ?? 'N/A' }}
+                                </p>
+                            </li>
+                        @empty
+                            <li class="rounded-xl border border-dashed border-slate-200 py-8 text-center text-sm italic text-slate-400">
+                                No tickets waiting in the payment queue.
+                            </li>
+                        @endforelse
+                    </ul>
+                </section>
 
-                <!-- Daily Collection -->
-                <div class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
-                    <div class="flex items-center justify-between gap-4">
-                        <div>
-                            <p class="text-sm font-medium text-slate-500">
-                                Daily Collection
-                            </p>
-                            <p class="mt-2 text-2xl font-bold text-slate-800">
-                                --
-                            </p>
-                        </div>
-
-                        <div class="flex h-12 w-12 items-center justify-center rounded-xl bg-blue-100 text-blue-700">
-                            <svg xmlns="http://www.w3.org/2000/svg"
-                                 class="h-6 w-6"
-                                 viewBox="0 0 24 24"
-                                 fill="none"
-                                 stroke="currentColor"
-                                 stroke-width="2"
-                                 stroke-linecap="round"
-                                 stroke-linejoin="round">
-                                <path d="M12 2v20"/>
-                                <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>
-                            </svg>
-                        </div>
+                <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
+                    <div class="mb-5">
+                        <h2 class="text-lg font-bold text-slate-800">Currently Serving</h2>
+                        <p class="text-xs text-slate-500">Active tickets across Cashier Windows 1–5</p>
                     </div>
 
-                    <p class="mt-3 text-xs text-slate-500">
-                        Collection totals will appear when records are connected.
-                    </p>
-                </div>
+                    <div class="space-y-4">
+                        @forelse ($servingCashier as $windowId => $serving)
+                            <article class="rounded-xl border-2 border-violet-200 bg-white p-4">
+                                <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+                                    <span class="rounded-full bg-violet-100 px-3 py-1 text-xs font-bold text-violet-800">
+                                        Cashier Window {{ $serving->window_id ?? $windowId }}
+                                    </span>
+                                    <span class="font-mono text-lg font-bold text-violet-700">{{ $serving->display_number }}</span>
+                                </div>
+                                <h3 class="text-lg font-extrabold text-slate-900">{{ $serving->purpose }}</h3>
+                                @if (filled($serving->notes))
+                                    <p class="mt-1 whitespace-pre-line text-xs text-slate-600">
+                                        <span class="font-semibold">Request Details:</span> {{ $serving->notes }}
+                                    </p>
+                                @endif
+                                <div class="mt-2 space-y-1 text-sm text-slate-700">
+                                    <p>Amount Due: <strong class="text-emerald-700">₱{{ number_format((float) ($serving->amount_due ?? 0), 2) }}</strong></p>
+                                    <p class="text-xs text-slate-600">Student: {{ $serving->user?->name ?? 'N/A' }}</p>
+                                    @if ($serving->notes)
+                                        <p class="text-xs italic text-slate-500">Notes: {{ $serving->notes }}</p>
+                                    @endif
+                                </div>
 
+                                <div class="mt-4" x-data="{ paymentMethod: 'cash' }">
+                                    <form action="{{ route('cashier.pay', $serving) }}" method="POST" class="space-y-3">
+                                        @csrf
+                                        <div>
+                                            <label for="payment-method-{{ $serving->id }}" class="mb-1 block text-sm font-medium text-slate-700">Payment Method</label>
+                                            <select id="payment-method-{{ $serving->id }}" name="payment_method" x-model="paymentMethod" required class="w-full rounded-xl border-slate-300 p-2.5 text-sm focus:border-violet-600 focus:ring-violet-600">
+                                                <option value="cash">Cash</option>
+                                                <option value="online">Online Payment</option>
+                                                <option value="waived">Waived</option>
+                                            </select>
+                                        </div>
+                                        <div x-show="paymentMethod === 'online'" x-cloak>
+                                            <label for="reference-{{ $serving->id }}" class="mb-1 block text-sm font-medium text-slate-700">Reference Number</label>
+                                            <input id="reference-{{ $serving->id }}" type="text" name="reference_number" maxlength="100" placeholder="Enter online transaction reference" class="w-full rounded-xl border-slate-300 p-2.5 text-sm focus:border-violet-600 focus:ring-violet-600">
+                                        </div>
+                                        <button type="submit" onclick="return confirm('Record payment and forward this ticket to Records Release?')" class="w-full rounded-xl bg-emerald-600 px-5 py-3 text-sm font-bold text-white shadow transition hover:bg-emerald-700">
+                                            Mark Paid &amp; Forward to Release
+                                        </button>
+                                    </form>
+                                    <form action="{{ route('cashier.hold', $serving) }}" method="POST" class="mt-3">
+                                        @csrf
+                                        <button type="submit" class="w-full rounded-xl bg-amber-100 px-5 py-2.5 text-sm font-bold text-amber-800 shadow-sm transition hover:bg-amber-200">
+                                            Put on Hold (No-Show)
+                                        </button>
+                                    </form>
+                                </div>
+                            </article>
+                        @empty
+                            <div class="rounded-xl border border-dashed border-slate-200 py-10 text-center">
+                                <p class="text-sm italic text-slate-500">No tickets are currently being served.</p>
+                                <p class="mt-1 text-xs text-slate-400">Call a ticket from the queue using an available window.</p>
+                            </div>
+                        @endforelse
+                    </div>
+                </section>
             </div>
 
-            <!-- Cashier Services -->
-            <div class="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
-                <div class="flex items-start gap-4">
-                    <div class="flex h-12 w-12 flex-shrink-0 items-center justify-center rounded-xl bg-violet-100 text-violet-700">
-                        <svg xmlns="http://www.w3.org/2000/svg"
-                             class="h-6 w-6"
-                             viewBox="0 0 24 24"
-                             fill="none"
-                             stroke="currentColor"
-                             stroke-width="2"
-                             stroke-linecap="round"
-                             stroke-linejoin="round">
-                            <rect x="3" y="4" width="18" height="16" rx="2"/>
-                            <path d="M7 8h10M7 12h4M7 16h6"/>
-                        </svg>
+            @if ($heldCashier->isNotEmpty())
+                <section class="rounded-2xl border border-amber-200 bg-amber-50/60 p-6 shadow-sm sm:p-8">
+                    <div class="mb-4">
+                        <h2 class="text-lg font-bold text-amber-900">Held Cashier Tickets</h2>
+                        <p class="text-xs text-amber-800">Recall unpaid tickets to an available Cashier window or cancel them if appropriate.</p>
                     </div>
-
-                    <div class="flex-1">
-                        <h4 class="text-lg font-semibold text-slate-800">
-                            Cashier Services
-                        </h4>
-
-                        <p class="mt-2 text-sm leading-6 text-slate-500">
-                            This section can later support transaction recording,
-                            payment confirmation, receipt references, and daily
-                            collection summaries.
-                        </p>
-
-                        <span class="mt-4 inline-flex rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold text-amber-700">
-                            Setup in progress
-                        </span>
+                    <div class="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
+                        @foreach ($heldCashier as $ticket)
+                            <article class="flex flex-col justify-between rounded-xl border border-amber-200 bg-white p-4">
+                                <div>
+                                    <div class="flex flex-wrap items-center justify-between gap-2">
+                                        <span class="font-mono text-lg font-bold text-amber-700">{{ $ticket->display_number }}</span>
+                                        <span class="rounded-full bg-amber-100 px-2 py-1 text-[10px] font-bold uppercase text-amber-800">On Hold</span>
+                                    </div>
+                                    <p class="mt-1 text-sm font-medium text-slate-800">{{ $ticket->purpose }}</p>
+                                    @if (filled($ticket->notes))
+                                        <p class="mt-1 whitespace-pre-line text-xs text-slate-600">
+                                            <span class="font-semibold">Request Details:</span> {{ $ticket->notes }}
+                                        </p>
+                                    @endif
+                                    <p class="mt-1 text-xs text-slate-500">Fee: ₱{{ number_format((float) ($ticket->amount_due ?? 0), 2) }}</p>
+                                    <p class="text-xs text-slate-500">Student: {{ $ticket->user?->name ?? 'N/A' }}</p>
+                                </div>
+                                <div class="mt-4 space-y-2">
+                                    <form action="{{ route('cashier.recall', $ticket) }}" method="POST" class="flex gap-2">
+                                        @csrf
+                                        <select name="window_id" required class="min-w-0 flex-1 rounded-lg border-slate-300 text-xs" {{ $availableWindows->isEmpty() ? 'disabled' : '' }}>
+                                            @forelse ($availableWindows as $window)
+                                                <option value="{{ $window }}">Cashier {{ $window }}</option>
+                                            @empty
+                                                <option value="">No window available</option>
+                                            @endforelse
+                                        </select>
+                                        <button type="submit" {{ $availableWindows->isEmpty() ? 'disabled' : '' }} class="rounded-lg bg-violet-600 px-3 py-2 text-xs font-bold text-white hover:bg-violet-700 disabled:opacity-50">Recall</button>
+                                    </form>
+                                    <form action="{{ route('cashier.cancel', $ticket) }}" method="POST" onsubmit="return confirm('Cancel this unpaid ticket?')">
+                                        @csrf
+                                        <button type="submit" class="w-full rounded-lg bg-red-50 px-3 py-2 text-xs font-bold text-red-700 hover:bg-red-100">Cancel Unpaid Ticket</button>
+                                    </form>
+                                </div>
+                            </article>
+                        @endforeach
                     </div>
-                </div>
-            </div>
-
-            <!-- Information Notice -->
-            <div class="rounded-xl border border-violet-200 bg-violet-50 p-4">
-                <div class="flex gap-3">
-                    <svg xmlns="http://www.w3.org/2000/svg"
-                         class="mt-0.5 h-5 w-5 flex-shrink-0 text-violet-600"
-                         viewBox="0 0 24 24"
-                         fill="none"
-                         stroke="currentColor"
-                         stroke-width="2"
-                         stroke-linecap="round"
-                         stroke-linejoin="round">
-                        <circle cx="12" cy="12" r="10"/>
-                        <path d="M12 16v-4M12 8h.01"/>
-                    </svg>
-
-                    <div>
-                        <h4 class="text-sm font-semibold text-violet-900">
-                            Dashboard preview
-                        </h4>
-                        <p class="mt-1 text-sm leading-6 text-violet-800">
-                            The overview values are placeholders. The Process
-                            Transaction button only displays a message and does
-                            not record payments or update transaction totals.
-                        </p>
-                    </div>
-                </div>
-            </div>
+                </section>
+            @endif
 
         </div>
     </div>

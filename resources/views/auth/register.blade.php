@@ -1,4 +1,5 @@
 <x-guest-layout>
+    <x-slot name="title">Register — QFlow</x-slot>
     <div class="w-full">
 
         {{-- Back to home link --}}
