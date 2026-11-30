@@ -1,158 +1,60 @@
-/**
- * QFlow Public Display
- *
- * Displays currently serving tickets for:
- * - Records (Intake)
- * - Accounting
- * - Cashier
- * - Release / Pickup (Records windows)
- *
- * Automatically refreshes every 4 seconds.
- */
-
-const DISPLAY_API_URL = '/api/now-serving';
-const REFRESH_INTERVAL = 4000;
-
-/**
- * Safely renders tickets into a display container.
- *
- * Expected ticket structure:
- * {
- *     window: 1,
- *     ticket: "A-007"
- * }
- */
-function renderList(elementId, tickets, labelPrefix = 'Window') {
+function renderList(elementId, tickets, isRelease = false) {
     const container = document.getElementById(elementId);
-
-    if (!container) {
-        return;
-    }
+    if (!container) return;
 
     const list = Array.isArray(tickets) ? tickets : [];
-
-    // Clear previous contents safely.
-    container.replaceChildren();
-
     if (list.length === 0) {
-        const empty = document.createElement('p');
-
-        empty.className = 'empty-state';
-
-        empty.textContent = 'No active tickets';
-
-        container.appendChild(empty);
-
+        container.innerHTML = `<p class="window-num">${isRelease ? 'No tickets ready for release' : 'No active window'}</p>`;
         return;
     }
 
-    list.forEach((ticket) => {
-        const row = document.createElement('div');
-        row.className = 'ticket-row';
-
-        const windowLabel = document.createElement('span');
-        windowLabel.className = 'window-num';
-
-        const windowNumber = ticket.window ?? 'N/A';
-
-        windowLabel.textContent = `${labelPrefix} ${windowNumber}`;
-
-        const ticketNumber = document.createElement('span');
-        ticketNumber.className = 'ticket-num';
-
-        ticketNumber.textContent = ticket.ticket ?? '---';
-
-        row.appendChild(windowLabel);
-        row.appendChild(ticketNumber);
-
-        container.appendChild(row);
+    let html = '';
+    list.forEach((t) => {
+        if (isRelease) {
+            html += `<div class="release-ticket-num">${t.ticket ?? '---'}</div>`;
+        } else {
+            html += `
+                <div class="ticket-row">
+                    <span class="window-num">Window ${t.window ?? ''}</span>
+                    <span class="ticket-num">${t.ticket ?? '---'}</span>
+                </div>
+            `;
+        }
     });
+    container.innerHTML = html;
 }
 
-/**
- * Retrieves the latest currently serving tickets
- * and updates the public display.
- */
 async function updateDisplay() {
-    const connectionBanner = document.getElementById('connection-lost');
-    const timestampElement = document.getElementById('timestamp');
+    const banner = document.getElementById('connection-lost');
+    const timestampEl = document.getElementById('timestamp');
 
     try {
-        const response = await fetch(DISPLAY_API_URL, {
-            method: 'GET',
-            cache: 'no-store',
-            headers: {
-                Accept: 'application/json',
-            },
-        });
-
+        const response = await fetch('/api/now-serving', { cache: 'no-store' });
         if (!response.ok) {
-            throw new Error(`Display request failed: HTTP ${response.status}`);
+            throw new Error(`HTTP ${response.status}`);
         }
 
         const data = await response.json();
 
-        // Hide connection warning after a successful request.
-        if (connectionBanner) {
-            connectionBanner.hidden = true;
+        if (banner) {
+            banner.style.display = 'none';
+        }
+        if (timestampEl && data.timestamp) {
+            timestampEl.innerText = data.timestamp;
         }
 
-        // Update last refreshed time.
-        if (timestampElement) {
-            timestampElement.textContent = data.timestamp ?? '--:--:--';
-        }
-
-        // Records — 10 shared windows for Intake and Release.
-        renderList(
-            'records-list',
-            data.records,
-            'Records Window'
-        );
-
-        // Accounting — 5 windows.
-        renderList(
-            'accounting-list',
-            data.accounting,
-            'Accounting Window'
-        );
-
-        // Cashier — 5 payment windows.
-        renderList(
-            'cashier-list',
-            data.cashier,
-            'Cashier Window'
-        );
-
-        // Release uses the same physical Records windows.
-        renderList(
-            'release-list',
-            data.release,
-            'Records Window'
-        );
-
-    } catch (error) {
-        console.error('QFlow display update failed:', error);
-
-        if (connectionBanner) {
-            connectionBanner.hidden = false;
+        renderList('records-list', data.records);
+        renderList('accounting-list', data.accounting);
+        renderList('cashier-list', data.cashier);
+        renderList('release-list', data.release, true);
+    } catch (err) {
+        if (banner) {
+            banner.style.display = 'block';
         }
     }
 }
 
-/**
- * Initialize display after the page has loaded.
- *
- * Uses recursive setTimeout instead of setInterval
- * to avoid overlapping requests when the network is slow.
- */
 document.addEventListener('DOMContentLoaded', () => {
-
-    const refreshDisplay = async () => {
-        await updateDisplay();
-
-        window.setTimeout(refreshDisplay, REFRESH_INTERVAL);
-    };
-
-    refreshDisplay();
-
+    updateDisplay();
+    setInterval(updateDisplay, 4000);
 });

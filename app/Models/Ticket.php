@@ -15,7 +15,7 @@ class Ticket extends Model
         'purpose',
         'status',
         'window_id',
-        'called_at',
+        'called_at', 
         'amount_due',
         'payment_method',
         'payment_status',
@@ -24,7 +24,7 @@ class Ticket extends Model
 
     protected $casts = [
         'amount_due' => 'decimal:2',
-        'called_at' => 'datetime',
+        'called_at'  => 'datetime',
     ];
 
     public function user()
@@ -42,17 +42,14 @@ class Ticket extends Model
         return $this->hasOne(TicketLog::class)->latestOfMany();
     }
 
-    /** Return the physical station currently responsible for this ticket. */
     public function currentStationId(): ?int
     {
         return match ($this->status) {
-            'pending',
-            'waiting_records_intake', 'at_records_intake', 'held_records_intake',
-            'waiting_release', 'at_release', 'held_release' => 1,
-
+            'waiting_records_intake', 'at_records_intake',
+            'held_records_intake', 'waiting_release', 'at_release',
+            'held_release' => 1,
             'waiting_accounting', 'at_accounting', 'held_accounting' => 2,
             'waiting_cashier', 'at_cashier', 'held_cashier' => 3,
-
             default => null,
         };
     }
@@ -69,16 +66,19 @@ class Ticket extends Model
 
     public function isFinished(): bool
     {
-        return in_array($this->status, ['completed', 'cancelled'], true);
+        return in_array($this->status, ['completed', 'cancelled']);
     }
 
-    /** Display the short public-facing ticket number, e.g. A-007. */
     public function getDisplayNumberAttribute(): string
     {
-        $parts = explode('-', (string) $this->ticket_number);
-        return 'A-' . (string) end($parts);
+        // Split by '-' and get the last part
+        $parts = explode('-', $this->ticket_number);
+        return 'A-' . end($parts);
     }
 
+        /**
+     * Get a human-readable label for the payment status and method.
+     */
     public function getPaymentLabelAttribute(): string
     {
         if ($this->payment_status === 'unpaid') {
@@ -93,10 +93,13 @@ class Ticket extends Model
         };
     }
 
+    /**
+     * Get a Tailwind color class based on the payment status.
+     */
     public function getPaymentBadgeColorAttribute(): string
     {
-        return $this->payment_status === 'paid'
-            ? 'bg-emerald-100 text-emerald-800'
+        return $this->payment_status === 'paid' 
+            ? 'bg-emerald-100 text-emerald-800' 
             : 'bg-amber-100 text-amber-800';
     }
 }
