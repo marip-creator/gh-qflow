@@ -26,10 +26,36 @@ class FAQController extends Controller
 
         $pendingCount = ChatbotLog::where('review_status', 'pending')->count();
 
+        // Ambiguous conversations are reviewed separately from genuinely unanswered questions.
+        $ambiguousLogs = ChatbotLog::where('review_status', 'ambiguous')
+            ->latest()
+            ->paginate(10, ['*'], 'ambiguousPage');
+
+        $ambiguousCount = ChatbotLog::where('review_status', 'ambiguous')->count();
+
+        // Attach the saved FAQ candidates in the order produced by the chatbot.
+        $candidateIds = collect($ambiguousLogs->items())
+            ->flatMap(fn (ChatbotLog $log) => $log->candidate_faq_ids ?? [])
+            ->unique()
+            ->values();
+
+        $candidateFaqs = ChatbotFaq::whereIn('id', $candidateIds)->get()->keyBy('id');
+
+        $ambiguousLogs->getCollection()->transform(function (ChatbotLog $log) use ($candidateFaqs) {
+            $log->candidateFaqs = collect($log->candidate_faq_ids ?? [])
+                ->map(fn ($faqId) => $candidateFaqs->get($faqId))
+                ->filter()
+                ->values();
+
+            return $log;
+        });
+
         return view('admin.faqs.index', compact(
             'pendingLogs',
-            'faqs',
+            'ambiguousLogs',
             'pendingCount',
+            'ambiguousCount',
+            'faqs',
             'totalFaqs',
             'activeFaqs'
         ));
@@ -118,6 +144,51 @@ class FAQController extends Controller
         return redirect()
             ->route('admin.faqs')
             ->with('success', 'Unanswered question converted into an active FAQ.');
+    }
+
+
+    /**
+     * Mark an ambiguous chatbot log as reviewed without assigning it to a FAQ.
+     * The admin has acknowledged the record, but the user's intended topic is
+     * not known merely because the record was reviewed.
+     */
+    public function reviewAmbiguous(ChatbotLog $log)
+    {
+        $updated = ChatbotLog::whereKey($log->id)
+            ->where('review_status', 'ambiguous')
+            ->update([
+                'review_status' => 'reviewed',
+            ]);
+
+        if (!$updated) {
+            return redirect()
+                ->route('admin.faqs')
+                ->with('error', 'This ambiguous question has already been reviewed or is no longer available.');
+        }
+
+        return redirect()
+            ->route('admin.faqs')
+            ->with('success', 'Ambiguous question marked as reviewed. No FAQ was changed.');
+    }
+
+    /** Dismiss an ambiguous record while keeping it separate from pending FAQs. */
+    public function dismissAmbiguous(ChatbotLog $log)
+    {
+        $updated = ChatbotLog::whereKey($log->id)
+            ->where('review_status', 'ambiguous')
+            ->update([
+                'review_status' => 'dismissed',
+            ]);
+
+        if (!$updated) {
+            return redirect()
+                ->route('admin.faqs')
+                ->with('error', 'This ambiguous question has already been reviewed or is no longer available.');
+        }
+
+        return redirect()
+            ->route('admin.faqs')
+            ->with('success', 'Ambiguous question dismissed.');
     }
 
     public function dismiss(ChatbotLog $log)

@@ -107,6 +107,8 @@ Route::prefix('admin')
         Route::post('/faqs/{faq}/toggle', [FAQController::class, 'toggle'])->name('admin.faqs.toggle');
         Route::post('/faqs/unanswered/{log}/convert', [FAQController::class, 'convert'])->name('admin.faqs.convert');
         Route::post('/faqs/unanswered/{log}/dismiss', [FAQController::class, 'dismiss'])->name('admin.faqs.dismiss');
+        Route::post('/faqs/ambiguous/{log}/review', [FAQController::class, 'reviewAmbiguous'])->name('admin.faqs.ambiguous.review');
+        Route::post('/faqs/ambiguous/{log}/dismiss', [FAQController::class, 'dismissAmbiguous'])->name('admin.faqs.ambiguous.dismiss');
     });
 
 // Ticket status page, API, public display, and landing page.
