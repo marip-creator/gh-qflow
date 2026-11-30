@@ -33,6 +33,11 @@
                 'pattern' => 'admin.faqs*',
             ],
             [
+                'label' => 'Chatbot Analytics',
+                'route' => 'admin.chatbot.analytics',
+                'pattern' => 'admin.chatbot.*',
+            ],
+            [
                 'label' => 'Reports & Logs',
                 'route' => 'admin.reports',
                 'pattern' => 'admin.reports*',

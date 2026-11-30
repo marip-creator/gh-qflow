@@ -12,6 +12,14 @@ class ChatbotLog extends Model
         'matched_faq_id',
         'bot_response',
         'review_status',
+        'intent_type',
+        'confidence_score',
+        'candidate_faq_ids',
+    ];
+
+    protected $casts = [
+        'confidence_score' => 'float',
+        'candidate_faq_ids' => 'array',
     ];
 
     public function faq()

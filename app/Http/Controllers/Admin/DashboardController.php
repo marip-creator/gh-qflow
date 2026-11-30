@@ -50,6 +50,9 @@ class DashboardController extends Controller
         $unansweredCount = ChatbotLog::where('review_status', 'pending')
             ->count();
 
+        // Ambiguous requests have their own review workflow and are not included in unanswered totals.
+        $ambiguousCount = ChatbotLog::where('review_status', 'ambiguous')->count();
+
         return view('admin.dashboard', compact(
             'totalToday',
             'completedToday',
@@ -57,7 +60,8 @@ class DashboardController extends Controller
             'activeNow',
             'stationLoad',
             'unansweredQuestions',
-            'unansweredCount'
+            'unansweredCount',
+            'ambiguousCount'
         ));
     }
 }

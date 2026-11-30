@@ -2,6 +2,8 @@
 
 use App\Http\Controllers\Admin\DashboardController as AdminDashboardController;
 use App\Http\Controllers\Admin\FAQController;
+use App\Http\Controllers\Admin\ChatbotAnalyticsController;
+use App\Http\Controllers\Admin\ChatbotKeywordImprovementController;
 use App\Http\Controllers\Admin\ReportController;
 use App\Http\Controllers\Admin\StationController;
 use App\Http\Controllers\Admin\UserController;
@@ -101,16 +103,26 @@ Route::prefix('admin')
         Route::get('/reports', [ReportController::class, 'index'])->name('admin.reports');
         Route::get('/reports/export', [ReportController::class, 'exportCsv'])->name('admin.reports.csv');
 
+        Route::get('/chatbot/analytics', [ChatbotAnalyticsController::class, 'index'])->name('admin.chatbot.analytics');
+        Route::post('/chatbot/keywords', [ChatbotKeywordImprovementController::class, 'store'])->name('admin.chatbot.keywords.store');
+
         Route::get('/faqs', [FAQController::class, 'index'])->name('admin.faqs');
         Route::post('/faqs', [FAQController::class, 'store'])->name('admin.faqs.store');
         Route::put('/faqs/{faq}', [FAQController::class, 'update'])->name('admin.faqs.update');
         Route::post('/faqs/{faq}/toggle', [FAQController::class, 'toggle'])->name('admin.faqs.toggle');
         Route::post('/faqs/unanswered/{log}/convert', [FAQController::class, 'convert'])->name('admin.faqs.convert');
         Route::post('/faqs/unanswered/{log}/dismiss', [FAQController::class, 'dismiss'])->name('admin.faqs.dismiss');
+        Route::post('/faqs/ambiguous/{log}/review', [FAQController::class, 'reviewAmbiguous'])->name('admin.faqs.ambiguous.review');
+        Route::post('/faqs/ambiguous/{log}/dismiss', [FAQController::class, 'dismissAmbiguous'])->name('admin.faqs.ambiguous.dismiss');
     });
 
-// Ticket status page, API, public display, and landing page.
-Route::middleware('auth')->get('/status/{ticket_number}', [TicketController::class, 'show'])->name('tickets.show');
+// Ticket status page and authenticated live-state polling endpoint.
+Route::middleware('auth')->group(function () {
+    Route::get('/status/{ticket_number}', [TicketController::class, 'show'])->name('tickets.show');
+    Route::get('/status/{ticket_number}/state', [TicketController::class, 'state'])->name('tickets.state');
+});
+
+// API, public display, and landing page.
 Route::get('/api/now-serving', [NowServingController::class, 'index'])->name('api.now-serving');
 Route::post('/api/chatbot', [ChatbotController::class, 'ask'])->name('api.chatbot');
 Route::get('/display', fn () => view('display'))->name('display');

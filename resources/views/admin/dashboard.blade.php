@@ -142,9 +142,15 @@
                 </p>
             </div>
 
-            <span class="rounded-full bg-amber-100 px-3 py-1 text-xs font-bold text-amber-800">
-                {{ $unansweredCount ?? 0 }} Pending
-            </span>
+            <div class="flex flex-wrap items-center gap-2">
+                <span class="rounded-full bg-amber-100 px-3 py-1 text-xs font-bold text-amber-800">
+                    {{ $unansweredCount ?? 0 }} Pending
+                </span>
+                <a href="{{ route('admin.faqs') }}#ambiguous-questions"
+                    class="rounded-full bg-violet-100 px-3 py-1 text-xs font-bold text-violet-800 hover:bg-violet-200">
+                    {{ $ambiguousCount ?? 0 }} Ambiguous
+                </a>
+            </div>
 
         </div>
 

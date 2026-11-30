@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Ticket;
 use App\Services\TicketService;
 use App\Support\TicketPurpose;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -57,6 +58,27 @@ class TicketController extends Controller
             : 0;
 
         return view('tickets.status', compact('ticket', 'queuePosition', 'estimatedWait'));
+    }
+
+    /**
+     * Return the current ticket state for the owner's live status-page watcher.
+     * The endpoint exposes only the status needed by the completion modal.
+     */
+    public function state(string $ticket_number): JsonResponse
+    {
+        $ticket = Ticket::where('ticket_number', $ticket_number)->firstOrFail();
+
+        $isOwner = $ticket->user_id === Auth::id();
+        $isStaff = in_array(Auth::user()->role, [
+            'records', 'accounting', 'cashier', 'admin',
+        ], true);
+
+        abort_unless($isOwner || $isStaff, 403);
+
+        return response()->json([
+            'status' => $ticket->status,
+            'terminal' => in_array($ticket->status, ['completed', 'cancelled'], true),
+        ]);
     }
 
     // -----------------------------------------------------------------
