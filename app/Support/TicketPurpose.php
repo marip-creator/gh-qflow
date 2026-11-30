@@ -5,18 +5,15 @@ namespace App\Support;
 class TicketPurpose
 {
     /**
-     * Every purpose a beneficiary can select when filing a ticket.
-     * Single source of truth for validation AND the form dropdown.
+     * Purposes currently available to requesters when filing a ticket.
+     * This list is shared by the form dropdown and server-side validation.
      */
     public const ALL = [
         'TOR',
         'Grade Slip',
         'Study Load',
-        'Prospectus',
         'Clearance',
         'Certification',
-        'Payment Only',
-        'Inquiry Only',
         'Others',
     ];
 
