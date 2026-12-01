@@ -51,18 +51,21 @@ class TicketController extends Controller
 
         abort_unless($isOwner || $isStaff, 403);
 
-        $queuePosition = $this->ticketService->getQueuePosition($ticket);
-        $stationId = $ticket->currentStationId();
-        $estimatedWait = $stationId
-            ? $this->ticketService->getEstimatedWait($stationId)
-            : 0;
+        $waitEstimate = $this->ticketService->getWaitEstimate($ticket);
+        $queuePosition = $waitEstimate['queue_position'];
+        $estimatedWait = $waitEstimate['estimated_wait_minutes'];
+        $waitEstimateNote = $waitEstimate['note'];
 
-        return view('tickets.status', compact('ticket', 'queuePosition', 'estimatedWait'));
+        return view('tickets.status', compact(
+            'ticket',
+            'queuePosition',
+            'estimatedWait',
+            'waitEstimateNote'
+        ));
     }
 
     /**
-     * Return the current ticket state for the owner's live status-page watcher.
-     * The endpoint exposes only the status needed by the completion modal.
+     * Return the current ticket state and live queue estimate for the owner's status page.
      */
     public function state(string $ticket_number): JsonResponse
     {
@@ -75,9 +78,14 @@ class TicketController extends Controller
 
         abort_unless($isOwner || $isStaff, 403);
 
+        $waitEstimate = $this->ticketService->getWaitEstimate($ticket);
+
         return response()->json([
             'status' => $ticket->status,
             'terminal' => in_array($ticket->status, ['completed', 'cancelled'], true),
+            'queue_position' => $waitEstimate['queue_position'],
+            'estimated_wait_minutes' => $waitEstimate['estimated_wait_minutes'],
+            'wait_estimate_note' => $waitEstimate['note'],
         ]);
     }
 
@@ -95,6 +103,7 @@ class TicketController extends Controller
 
         $ticket = Ticket::where('status', 'waiting_records_intake')
             ->orderBy('created_at')
+            ->orderBy('id')
             ->first();
 
         if (!$ticket) {
@@ -164,6 +173,7 @@ class TicketController extends Controller
 
         $ticket = Ticket::where('status', 'waiting_release')
             ->orderBy('updated_at')
+            ->orderBy('id')
             ->first();
 
         if (!$ticket) {
@@ -221,6 +231,7 @@ class TicketController extends Controller
 
         $ticket = Ticket::where('status', 'waiting_cashier')
             ->orderBy('updated_at')
+            ->orderBy('id')
             ->first();
 
         if (!$ticket) {
@@ -301,6 +312,7 @@ class TicketController extends Controller
 
         $ticket = Ticket::where('status', 'waiting_accounting')
             ->orderBy('updated_at')
+            ->orderBy('id')
             ->first();
 
         if (!$ticket) {

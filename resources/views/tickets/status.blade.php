@@ -26,16 +26,31 @@
                             </div>
                         @endif
                     </div>
-                    <div class="flex items-center gap-4">
-                        <div class="text-right">
-                            <span class="block text-xs text-slate-400">Queue Position</span>
-                            <span class="text-xl font-bold text-slate-900">#{{ $queuePosition ?? 'N/A' }}</span>
+                    <div class="flex flex-col items-start gap-1 sm:items-end">
+                        <div class="flex items-center gap-4">
+                            <div class="text-right">
+                                <span class="block text-xs text-slate-400">Queue Position</span>
+                                <span
+                                    id="ticket-queue-position"
+                                    class="text-xl font-bold text-slate-900"
+                                    aria-live="polite"
+                                >{{ $queuePosition ? '#' . $queuePosition : '—' }}</span>
+                            </div>
+                            <div class="h-8 w-px bg-slate-200"></div>
+                            <div class="text-left">
+                                <span class="block text-xs text-slate-400">Est. Until Service</span>
+                                <span
+                                    id="ticket-estimated-wait"
+                                    class="text-xl font-bold text-blue-600"
+                                    aria-live="polite"
+                                >{{ $estimatedWait === 0 ? 'Next to be called' : ($estimatedWait !== null ? '~' . $estimatedWait . ' mins' : '—') }}</span>
+                            </div>
                         </div>
-                        <div class="h-8 w-px bg-slate-200"></div>
-                        <div class="text-left">
-                            <span class="block text-xs text-slate-400">Est. Wait</span>
-                            <span class="text-xl font-bold text-blue-600">{{ $estimatedWait ?? 0 }} mins</span>
-                        </div>
+                        <p
+                            id="ticket-estimated-wait-note"
+                            class="max-w-xs text-right text-[11px] leading-4 text-slate-400"
+                            aria-live="polite"
+                        >{{ $waitEstimateNote }}</p>
                     </div>
                 </div>
 
@@ -378,6 +393,29 @@
                         }
 
                         const data = await response.json();
+
+                        // Refresh queue position and estimated wait even when
+                        // the ticket status itself has not changed.
+                        const queuePosition = document.getElementById('ticket-queue-position');
+                        const estimatedWait = document.getElementById('ticket-estimated-wait');
+                        const estimateNote = document.getElementById('ticket-estimated-wait-note');
+
+                        if (queuePosition) {
+                            queuePosition.textContent = Number.isInteger(data.queue_position) && data.queue_position > 0
+                                ? `#${data.queue_position}`
+                                : '—';
+                        }
+
+                        if (estimatedWait) {
+                            estimatedWait.textContent = Number.isInteger(data.estimated_wait_minutes) && data.estimated_wait_minutes >= 0
+                                ? (data.estimated_wait_minutes === 0 ? 'Next to be called' : `~${data.estimated_wait_minutes} mins`)
+                                : '—';
+                        }
+
+                        if (estimateNote && typeof data.wait_estimate_note === 'string') {
+                            estimateNote.textContent = data.wait_estimate_note;
+                        }
+
                         if (!data.status || data.status === currentStatus) return;
 
                         currentStatus = data.status;
