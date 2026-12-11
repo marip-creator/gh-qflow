@@ -212,6 +212,8 @@
         </div>
     </div>
 
+    @include('components.confirmation-modal')
+
     <script>
         document.addEventListener('DOMContentLoaded', () => {
             const sidebar = document.getElementById('admin-sidebar');

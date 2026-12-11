@@ -185,7 +185,10 @@
                                     action="{{ route('admin.stations.toggle', $station) }}"
                                     method="POST"
                                     class="inline"
-                                    onsubmit="return confirm('{{ $station->is_active ? 'Deactivate' : 'Activate' }} this station?');"
+                                    data-confirm-title="{{ $station->is_active ? 'Deactivate station?' : 'Activate station?' }}"
+                                    data-confirm-message="{{ $station->is_active ? 'Staff will not be able to process tickets at this station while it is inactive. Continue?' : 'This station will become available for ticket processing. Continue?' }}"
+                                    data-confirm-label="{{ $station->is_active ? 'Deactivate Station' : 'Activate Station' }}"
+                                    data-confirm-tone="{{ $station->is_active ? 'danger' : 'primary' }}"
                                 >
                                     @csrf
 

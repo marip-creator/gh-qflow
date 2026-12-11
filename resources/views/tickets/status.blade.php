@@ -138,14 +138,20 @@
                 )
             )
                 <div class="mt-6 border-t border-slate-100 pt-5">
-                    <form id="ticket-cancel-form" action="{{ route('tickets.cancel', $ticket) }}" method="POST">
+                    <form
+                        id="ticket-cancel-form"
+                        action="{{ route('tickets.cancel', $ticket) }}"
+                        method="POST"
+                        data-confirm-title="Cancel this ticket?"
+                        data-confirm-message="Are you sure you want to cancel ticket {{ $ticket->display_number }}? This action cannot be undone."
+                        data-confirm-label="Cancel Ticket"
+                        data-confirm-cancel-label="Keep Ticket"
+                        data-confirm-tone="danger"
+                    >
                         @csrf
                         <button
-                            type="button"
-                            id="ticket-cancel-open"
+                            type="submit"
                             class="rounded-lg bg-red-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-red-700 transition focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-2"
-                            aria-haspopup="dialog"
-                            aria-controls="ticket-cancel-modal"
                         >
                             Cancel Ticket
                         </button>
@@ -254,40 +260,6 @@
     @endphp
 
     @if ($isTicketOwner)
-        {{-- In-app confirmation dialog for requester cancellation. --}}
-        <div
-            id="ticket-cancel-modal"
-            class="fixed inset-0 z-[110] hidden items-center justify-center bg-slate-950/60 p-4"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="ticket-cancel-title"
-            aria-describedby="ticket-cancel-description"
-            aria-hidden="true"
-        >
-            <div class="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl ring-1 ring-slate-200 sm:p-7">
-                <div class="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-red-100 text-red-700">
-                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                        <path d="M12 9v4" /><path d="M12 17h.01" />
-                        <path d="M10.3 3.9 1.8 18.2A2 2 0 0 0 3.5 21h17a2 2 0 0 0 1.7-2.8L13.7 3.9a2 2 0 0 0-3.4 0Z" />
-                    </svg>
-                </div>
-                <h3 id="ticket-cancel-title" class="text-center text-lg font-bold text-slate-900">Cancel this ticket?</h3>
-                <p id="ticket-cancel-description" class="mt-2 text-center text-sm leading-6 text-slate-600">
-                    Are you sure you want to cancel ticket
-                    <span class="font-semibold text-slate-900">{{ $ticket->display_number }}</span>?
-                    This action cannot be undone.
-                </p>
-                <div class="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
-                    <button type="button" id="ticket-cancel-dismiss" class="inline-flex min-h-11 flex-1 items-center justify-center rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2">
-                        Keep Ticket
-                    </button>
-                    <button type="button" id="ticket-cancel-confirm" class="inline-flex min-h-11 flex-1 items-center justify-center rounded-lg bg-red-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-2">
-                        Cancel Ticket
-                    </button>
-                </div>
-            </div>
-        </div>
-
         {{-- This modal opens immediately for terminal tickets or when the live watcher detects completion. --}}
         <div
             id="ticket-completion-modal"
@@ -348,46 +320,6 @@
             document.addEventListener('DOMContentLoaded', () => {
                 const modal = document.getElementById('ticket-completion-modal');
                 if (!modal) return;
-
-                const cancelModal = document.getElementById('ticket-cancel-modal');
-                const cancelForm = document.getElementById('ticket-cancel-form');
-                const cancelOpenButton = document.getElementById('ticket-cancel-open');
-                const cancelDismissButton = document.getElementById('ticket-cancel-dismiss');
-                const cancelConfirmButton = document.getElementById('ticket-cancel-confirm');
-                let previousFocus = null;
-                let cancelSubmitting = false;
-
-                const closeCancelModal = () => {
-                    if (!cancelModal) return;
-                    cancelModal.classList.add('hidden');
-                    cancelModal.classList.remove('flex');
-                    cancelModal.setAttribute('aria-hidden', 'true');
-                    document.body.classList.remove('overflow-hidden');
-                    previousFocus?.focus();
-                };
-
-                const openCancelModal = () => {
-                    if (!cancelModal) return;
-                    previousFocus = document.activeElement;
-                    cancelModal.classList.remove('hidden');
-                    cancelModal.classList.add('flex');
-                    cancelModal.setAttribute('aria-hidden', 'false');
-                    document.body.classList.add('overflow-hidden');
-                    cancelDismissButton?.focus();
-                };
-
-                cancelOpenButton?.addEventListener('click', openCancelModal);
-                cancelDismissButton?.addEventListener('click', closeCancelModal);
-                cancelModal?.addEventListener('click', (event) => {
-                    if (event.target === cancelModal) closeCancelModal();
-                });
-                cancelConfirmButton?.addEventListener('click', () => {
-                    if (cancelSubmitting || !cancelForm) return;
-                    cancelSubmitting = true;
-                    cancelConfirmButton.disabled = true;
-                    cancelConfirmButton.textContent = 'Cancelling...';
-                    cancelForm.requestSubmit();
-                });
 
                 const title = document.getElementById('ticket-completion-title');
                 const description = document.getElementById('ticket-completion-description');

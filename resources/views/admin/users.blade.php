@@ -258,7 +258,10 @@
                                     action="{{ route('admin.users.toggle', $account) }}"
                                     method="POST"
                                     class="inline"
-                                    onsubmit="return confirm('{{ $isActive ? 'Deactivate' : 'Activate' }} this account?');"
+                                    data-confirm-title="{{ $isActive ? 'Deactivate account?' : 'Activate account?' }}"
+                                    data-confirm-message="{{ $isActive ? 'This user will no longer be able to access QFlow. Continue?' : 'This account will be able to access QFlow again. Continue?' }}"
+                                    data-confirm-label="{{ $isActive ? 'Deactivate Account' : 'Activate Account' }}"
+                                    data-confirm-tone="{{ $isActive ? 'danger' : 'primary' }}"
                                 >
                                     @csrf
 

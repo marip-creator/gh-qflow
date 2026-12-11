@@ -146,7 +146,11 @@
                                         @csrf
                                         <button class="w-full rounded-lg bg-emerald-600 px-3 py-2 text-xs font-bold text-white hover:bg-emerald-700">Sign &amp; Forward</button>
                                     </form>
-                                    <form action="{{ route('accounting.return.records', $serving) }}" method="POST" onsubmit="return confirm('Return this ticket to Records Intake?')">
+                                    <form action="{{ route('accounting.return.records', $serving) }}" method="POST"
+                                          data-confirm-title="Return ticket to Records?"
+                                          data-confirm-message="This ticket will be sent back to Records Intake. Do you want to continue?"
+                                          data-confirm-label="Return to Records"
+                                          data-confirm-tone="warning">
                                         @csrf
                                         <button class="w-full rounded-lg bg-amber-100 px-3 py-2 text-xs font-bold text-amber-800 hover:bg-amber-200">Return to Records</button>
                                     </form>
@@ -200,7 +204,11 @@
                                         </select>
                                         <button type="submit" {{ $availableWindows->isEmpty() ? 'disabled' : '' }} class="rounded-lg bg-emerald-600 px-3 py-2 text-xs font-bold text-white hover:bg-emerald-700 disabled:opacity-50">Recall</button>
                                     </form>
-                                    <form action="{{ route('accounting.cancel', $ticket) }}" method="POST" onsubmit="return confirm('Cancel this unpaid ticket?')">
+                                    <form action="{{ route('accounting.cancel', $ticket) }}" method="POST"
+                                          data-confirm-title="Cancel unpaid ticket?"
+                                          data-confirm-message="Are you sure you want to cancel this unpaid ticket? This action cannot be undone."
+                                          data-confirm-label="Cancel Ticket"
+                                          data-confirm-tone="danger">
                                         @csrf
                                         <button type="submit" class="w-full rounded-lg bg-red-50 px-3 py-2 text-xs font-bold text-red-700 hover:bg-red-100">Cancel Unpaid Ticket</button>
                                     </form>

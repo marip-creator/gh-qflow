@@ -107,6 +107,8 @@
 
     </div>
 
+    @include('components.confirmation-modal')
+
     @if(auth()->check() && in_array(auth()->user()->role, ['student', 'parent', 'alumni', 'teacher']))
         <x-chatbot-widget />
     @endif

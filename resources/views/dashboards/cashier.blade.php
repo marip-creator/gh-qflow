@@ -139,7 +139,11 @@
                                 </div>
 
                                 <div class="mt-4" x-data="{ paymentMethod: 'cash' }">
-                                    <form action="{{ route('cashier.pay', $serving) }}" method="POST" class="space-y-3">
+                                    <form action="{{ route('cashier.pay', $serving) }}" method="POST" class="space-y-3"
+                                          data-confirm-title="Record payment and forward ticket?"
+                                          data-confirm-message="Confirm that payment has been received or waived, then forward this ticket to Records Release."
+                                          data-confirm-label="Mark Paid & Forward"
+                                          data-confirm-tone="primary">
                                         @csrf
                                         <div>
                                             <label for="payment-method-{{ $serving->id }}" class="mb-1 block text-sm font-medium text-slate-700">Payment Method</label>
@@ -153,7 +157,7 @@
                                             <label for="reference-{{ $serving->id }}" class="mb-1 block text-sm font-medium text-slate-700">Reference Number</label>
                                             <input id="reference-{{ $serving->id }}" type="text" name="reference_number" maxlength="100" placeholder="Enter online transaction reference" class="w-full rounded-xl border-slate-300 p-2.5 text-sm focus:border-violet-600 focus:ring-violet-600">
                                         </div>
-                                        <button type="submit" onclick="return confirm('Record payment and forward this ticket to Records Release?')" class="w-full rounded-xl bg-emerald-600 px-5 py-3 text-sm font-bold text-white shadow transition hover:bg-emerald-700">
+                                        <button type="submit" class="w-full rounded-xl bg-emerald-600 px-5 py-3 text-sm font-bold text-white shadow transition hover:bg-emerald-700">
                                             Mark Paid &amp; Forward to Release
                                         </button>
                                     </form>
@@ -210,7 +214,11 @@
                                         </select>
                                         <button type="submit" {{ $availableWindows->isEmpty() ? 'disabled' : '' }} class="rounded-lg bg-violet-600 px-3 py-2 text-xs font-bold text-white hover:bg-violet-700 disabled:opacity-50">Recall</button>
                                     </form>
-                                    <form action="{{ route('cashier.cancel', $ticket) }}" method="POST" onsubmit="return confirm('Cancel this unpaid ticket?')">
+                                    <form action="{{ route('cashier.cancel', $ticket) }}" method="POST"
+                                          data-confirm-title="Cancel unpaid ticket?"
+                                          data-confirm-message="Are you sure you want to cancel this unpaid ticket? This action cannot be undone."
+                                          data-confirm-label="Cancel Ticket"
+                                          data-confirm-tone="danger">
                                         @csrf
                                         <button type="submit" class="w-full rounded-lg bg-red-50 px-3 py-2 text-xs font-bold text-red-700 hover:bg-red-100">Cancel Unpaid Ticket</button>
                                     </form>

@@ -156,7 +156,11 @@
                                             @csrf
                                             <button class="w-full rounded-lg bg-amber-100 px-3 py-2 text-xs font-bold text-amber-800 hover:bg-amber-200">Put on Hold</button>
                                         </form>
-                                        <form action="{{ route('records.cancel', $serving) }}" method="POST" onsubmit="return confirm('Cancel this unpaid ticket?')">
+                                        <form action="{{ route('records.cancel', $serving) }}" method="POST"
+                                              data-confirm-title="Cancel unpaid ticket?"
+                                              data-confirm-message="Are you sure you want to cancel this unpaid ticket? This action cannot be undone."
+                                              data-confirm-label="Cancel Ticket"
+                                              data-confirm-tone="danger">
                                             @csrf
                                             <button class="w-full rounded-lg bg-red-50 px-3 py-2 text-xs font-bold text-red-700 hover:bg-red-100">Cancel Ticket</button>
                                         </form>
@@ -249,7 +253,11 @@
                                             @csrf
                                             <button class="w-full rounded-lg bg-amber-100 px-3 py-2 text-xs font-bold text-amber-800 hover:bg-amber-200">Put on Hold</button>
                                         </form>
-                                        <form action="{{ route('records.complete', $serving) }}" method="POST" onsubmit="return confirm('Confirm that this document has been released?')">
+                                        <form action="{{ route('records.complete', $serving) }}" method="POST"
+                                              data-confirm-title="Confirm document release?"
+                                              data-confirm-message="Confirm that this document has been released to the requester."
+                                              data-confirm-label="Mark as Released"
+                                              data-confirm-tone="primary">
                                             @csrf
                                             <button class="w-full rounded-lg bg-emerald-600 px-3 py-2 text-xs font-bold text-white hover:bg-emerald-700">Mark as Released</button>
                                         </form>
@@ -300,7 +308,11 @@
                                             </select>
                                             <button type="submit" {{ $availableRecordsWindows->isEmpty() ? 'disabled' : '' }} class="rounded-lg bg-blue-600 px-3 py-2 text-xs font-bold text-white hover:bg-blue-700 disabled:opacity-50">Recall</button>
                                         </form>
-                                        <form action="{{ route('records.cancel', $ticket) }}" method="POST" onsubmit="return confirm('Cancel this unpaid Intake ticket?')">
+                                        <form action="{{ route('records.cancel', $ticket) }}" method="POST"
+                                                  data-confirm-title="Cancel unpaid Intake ticket?"
+                                                  data-confirm-message="Are you sure you want to cancel this unpaid Intake ticket? This action cannot be undone."
+                                                  data-confirm-label="Cancel Ticket"
+                                                  data-confirm-tone="danger">
                                             @csrf
                                             <button class="w-full rounded-lg bg-red-50 px-3 py-2 text-xs font-bold text-red-700 hover:bg-red-100">Cancel Unpaid Ticket</button>
                                         </form>

@@ -1,4 +1,5 @@
 import './chatbot';
+import './confirmation-modal';
 
 import Alpine from 'alpinejs';
 
