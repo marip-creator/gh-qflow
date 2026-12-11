@@ -305,16 +305,6 @@ class TicketService
         });
     }
 
-    public function updateStatus(Ticket $ticket, string $newStatus, ?string $notes = null): Ticket
-    {
-        return $this->forwardTicket(
-            $ticket,
-            $newStatus,
-            $ticket->currentStationId(),
-            $notes
-        );
-    }
-
     /**
      * Return a 1-based FIFO position for a ticket in its current waiting queue.
      * Intake uses ticket creation time; downstream queues use the time the
