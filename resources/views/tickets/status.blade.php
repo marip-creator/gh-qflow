@@ -91,29 +91,36 @@
                     }
                 @endphp
 
-                <div class="pt-8 pb-12">
+                <div class="pt-8 pb-6 sm:pb-8">
                     <h4 class="text-sm font-semibold text-slate-700 mb-6">Queue Progress & Routing</h4>
-                    <div class="relative flex items-center justify-between max-w-2xl mx-auto">
+                    <div class="flex w-full max-w-2xl mx-auto items-start">
                         @foreach($steps as $index => $step)
                             @php
                                 $isCompleted = $index < $currentIndex;
                                 $isCurrent = $index === $currentIndex;
+                                $mobileLabels = ['Records', 'Acct.', 'Cashier', 'Release', 'Done'];
                             @endphp
-                            <div class="flex flex-col items-center relative z-10">
-                                <div class="flex h-10 w-10 items-center justify-center rounded-full font-bold text-sm transition-all duration-300
-                                    {{ $isCompleted ? 'bg-emerald-600 text-white shadow-md shadow-emerald-200' : ($isCurrent ? 'bg-blue-600 text-white ring-4 ring-blue-100 shadow-lg shadow-blue-200 animate-pulse' : 'bg-slate-100 text-slate-400 border border-slate-200') }}">
+                            <div class="flex min-w-0 flex-1 flex-col items-center">
+                                <div
+                                    class="flex h-9 w-9 sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-full font-bold text-sm transition-all duration-300
+                                    {{ $isCompleted ? 'bg-emerald-600 text-white shadow-md shadow-emerald-200' : ($isCurrent ? 'bg-blue-600 text-white ring-4 ring-blue-100 shadow-lg shadow-blue-200 animate-pulse' : 'bg-slate-100 text-slate-400 border border-slate-200') }}"
+                                    aria-current="{{ $isCurrent ? 'step' : 'false' }}"
+                                >
                                     @if($isCompleted)
-                                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
                                     @else
                                         {{ $index + 1 }}
                                     @endif
                                 </div>
-                                <span class="absolute top-12 text-xs font-semibold whitespace-nowrap {{ $isCurrent ? 'text-blue-600 font-bold' : ($isCompleted ? 'text-emerald-700' : 'text-slate-400') }}">
+                                <span class="mt-2 min-h-[2rem] w-full px-0.5 text-center text-[9px] leading-3 font-semibold sm:hidden {{ $isCurrent ? 'text-blue-600 font-bold' : ($isCompleted ? 'text-emerald-700' : 'text-slate-400') }}">
+                                    {{ $mobileLabels[$index] }}
+                                </span>
+                                <span class="mt-2 hidden min-h-[2rem] w-full text-center text-xs leading-4 font-semibold sm:block {{ $isCurrent ? 'text-blue-600 font-bold' : ($isCompleted ? 'text-emerald-700' : 'text-slate-400') }}">
                                     {{ $step['label'] }}
                                 </span>
                             </div>
                             @if(!$loop->last)
-                                <div class="flex-1 h-1 mx-2 rounded {{ $index < $currentIndex ? 'bg-emerald-500' : 'bg-slate-200' }}"></div>
+                                <div class="mt-4 sm:mt-[1.125rem] h-1 min-w-1 flex-1 rounded {{ $index < $currentIndex ? 'bg-emerald-500' : 'bg-slate-200' }}"></div>
                             @endif
                         @endforeach
                     </div>
@@ -131,16 +138,14 @@
                 )
             )
                 <div class="mt-6 border-t border-slate-100 pt-5">
-                    <form
-                        action="{{ route('tickets.cancel', $ticket) }}"
-                        method="POST"
-                        onsubmit="return confirm('Are you sure you want to cancel this ticket? This action cannot be undone.');"
-                    >
+                    <form id="ticket-cancel-form" action="{{ route('tickets.cancel', $ticket) }}" method="POST">
                         @csrf
-
                         <button
-                            type="submit"
-                            class="rounded-lg bg-red-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-red-700 transition"
+                            type="button"
+                            id="ticket-cancel-open"
+                            class="rounded-lg bg-red-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-red-700 transition focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-2"
+                            aria-haspopup="dialog"
+                            aria-controls="ticket-cancel-modal"
                         >
                             Cancel Ticket
                         </button>
@@ -249,6 +254,40 @@
     @endphp
 
     @if ($isTicketOwner)
+        {{-- In-app confirmation dialog for requester cancellation. --}}
+        <div
+            id="ticket-cancel-modal"
+            class="fixed inset-0 z-[110] hidden items-center justify-center bg-slate-950/60 p-4"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="ticket-cancel-title"
+            aria-describedby="ticket-cancel-description"
+            aria-hidden="true"
+        >
+            <div class="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl ring-1 ring-slate-200 sm:p-7">
+                <div class="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-red-100 text-red-700">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M12 9v4" /><path d="M12 17h.01" />
+                        <path d="M10.3 3.9 1.8 18.2A2 2 0 0 0 3.5 21h17a2 2 0 0 0 1.7-2.8L13.7 3.9a2 2 0 0 0-3.4 0Z" />
+                    </svg>
+                </div>
+                <h3 id="ticket-cancel-title" class="text-center text-lg font-bold text-slate-900">Cancel this ticket?</h3>
+                <p id="ticket-cancel-description" class="mt-2 text-center text-sm leading-6 text-slate-600">
+                    Are you sure you want to cancel ticket
+                    <span class="font-semibold text-slate-900">{{ $ticket->display_number }}</span>?
+                    This action cannot be undone.
+                </p>
+                <div class="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+                    <button type="button" id="ticket-cancel-dismiss" class="inline-flex min-h-11 flex-1 items-center justify-center rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2">
+                        Keep Ticket
+                    </button>
+                    <button type="button" id="ticket-cancel-confirm" class="inline-flex min-h-11 flex-1 items-center justify-center rounded-lg bg-red-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-2">
+                        Cancel Ticket
+                    </button>
+                </div>
+            </div>
+        </div>
+
         {{-- This modal opens immediately for terminal tickets or when the live watcher detects completion. --}}
         <div
             id="ticket-completion-modal"
@@ -310,6 +349,46 @@
                 const modal = document.getElementById('ticket-completion-modal');
                 if (!modal) return;
 
+                const cancelModal = document.getElementById('ticket-cancel-modal');
+                const cancelForm = document.getElementById('ticket-cancel-form');
+                const cancelOpenButton = document.getElementById('ticket-cancel-open');
+                const cancelDismissButton = document.getElementById('ticket-cancel-dismiss');
+                const cancelConfirmButton = document.getElementById('ticket-cancel-confirm');
+                let previousFocus = null;
+                let cancelSubmitting = false;
+
+                const closeCancelModal = () => {
+                    if (!cancelModal) return;
+                    cancelModal.classList.add('hidden');
+                    cancelModal.classList.remove('flex');
+                    cancelModal.setAttribute('aria-hidden', 'true');
+                    document.body.classList.remove('overflow-hidden');
+                    previousFocus?.focus();
+                };
+
+                const openCancelModal = () => {
+                    if (!cancelModal) return;
+                    previousFocus = document.activeElement;
+                    cancelModal.classList.remove('hidden');
+                    cancelModal.classList.add('flex');
+                    cancelModal.setAttribute('aria-hidden', 'false');
+                    document.body.classList.add('overflow-hidden');
+                    cancelDismissButton?.focus();
+                };
+
+                cancelOpenButton?.addEventListener('click', openCancelModal);
+                cancelDismissButton?.addEventListener('click', closeCancelModal);
+                cancelModal?.addEventListener('click', (event) => {
+                    if (event.target === cancelModal) closeCancelModal();
+                });
+                cancelConfirmButton?.addEventListener('click', () => {
+                    if (cancelSubmitting || !cancelForm) return;
+                    cancelSubmitting = true;
+                    cancelConfirmButton.disabled = true;
+                    cancelConfirmButton.textContent = 'Cancelling...';
+                    cancelForm.requestSubmit();
+                });
+
                 const title = document.getElementById('ticket-completion-title');
                 const description = document.getElementById('ticket-completion-description');
                 const stayButton = document.getElementById('ticket-completion-stay');
@@ -358,9 +437,12 @@
                     if (event.target === modal) closeModal();
                 });
                 document.addEventListener('keydown', (event) => {
-                    if (event.key === 'Escape' && !modal.classList.contains('hidden')) {
-                        closeModal();
+                    if (event.key !== 'Escape') return;
+                    if (cancelModal && !cancelModal.classList.contains('hidden')) {
+                        closeCancelModal();
+                        return;
                     }
+                    if (!modal.classList.contains('hidden')) closeModal();
                 });
 
                 // Show the modal immediately when the ticket was already completed/cancelled.
