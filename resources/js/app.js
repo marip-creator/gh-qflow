@@ -1,4 +1,3 @@
-import './bootstrap';
 import './chatbot';
 
 import Alpine from 'alpinejs';

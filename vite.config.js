@@ -7,7 +7,6 @@ export default defineConfig({
             input: [
                 'resources/css/app.css',
                 'resources/js/app.js',
-                'resources/js/tickets.js',
                 'resources/js/display.js',
             ],
             refresh: true,

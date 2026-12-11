@@ -68,29 +68,29 @@ class StationController extends Controller
         foreach ($stations as $station) {
             $statuses = $stationStatuses[$station->id] ?? null;
 
-            $station->setAttribute('waiting_count', $statuses
+            $station->waiting_count = $statuses
                 ? $countStatuses($statuses['waiting'])
-                : 0);
+                : 0;
 
-            $station->setAttribute('serving_count', $statuses
+            $station->serving_count = $statuses
                 ? $countStatuses($statuses['serving'])
-                : 0);
+                : 0;
 
-            $station->setAttribute('held_count', $statuses
+            $station->held_count = $statuses
                 ? $countStatuses($statuses['held'])
-                : 0);
+                : 0;
 
-            $station->setAttribute('release_waiting_count', $statuses
+            $station->release_waiting_count = $statuses
                 ? $countStatuses($statuses['release_waiting'] ?? [])
-                : 0);
+                : 0;
 
-            $station->setAttribute('release_serving_count', $statuses
+            $station->release_serving_count = $statuses
                 ? $countStatuses($statuses['release_serving'] ?? [])
-                : 0);
+                : 0;
 
-            $station->setAttribute('release_held_count', $statuses
+            $station->release_held_count = $statuses
                 ? $countStatuses($statuses['release_held'] ?? [])
-                : 0);
+                : 0;
         }
 
         return view('admin.stations', compact('stations'));

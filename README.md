@@ -4,7 +4,7 @@
 
 A web-based multi-station queue coordination, tracking, and self-service inquiry system for school Records, Accounting, and Cashier services.
 
-Built with **Laravel 11 + Breeze (Tailwind CSS) + MySQL(phpMyAdmin)**.
+Built with **Laravel 12 + Breeze (Tailwind CSS) + MySQL(phpMyAdmin)**.
 
 ---
 
