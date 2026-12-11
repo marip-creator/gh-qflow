@@ -10,7 +10,6 @@ use App\Models\User;
 use App\Support\OfficeDirectory;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
 use InvalidArgumentException;
 
 class TicketService
@@ -219,17 +218,13 @@ class TicketService
             if ($isEnteringService) {
                 $update['window_id'] = $windowId;
 
-                if (Schema::hasColumn('tickets', 'called_at')) {
-                    $update['called_at'] = now();
-                }
+                $update['called_at'] = now();
             } else {
                 // A held, queued, completed, or cancelled ticket no longer
                 // occupies a service window.
                 $update['window_id'] = null;
 
-                if (Schema::hasColumn('tickets', 'called_at')) {
-                    $update['called_at'] = null;
-                }
+                $update['called_at'] = null;
             }
 
             $lockedTicket->update($update);
@@ -287,9 +282,7 @@ class TicketService
                 'window_id' => null,
             ];
 
-            if (Schema::hasColumn('tickets', 'called_at')) {
-                $update['called_at'] = null;
-            }
+            $update['called_at'] = null;
 
             $ticket->update($update);
 
