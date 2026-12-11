@@ -66,7 +66,6 @@ class AuthorizationRegressionTest extends TestCase
             ->get(route('admin.dashboard'))
             ->assertForbidden();
     }
-
     
     public function test_staff_cannot_access_another_stations_dashboard(): void
     {
