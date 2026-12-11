@@ -162,22 +162,28 @@
             {{-- Financial & Payment Info Card --}}
             @php
                 $rawMethod = strtolower((string) ($ticket->payment_method ?? ''));
-                $hasFee = isset($ticket->amount_due) && (float) $ticket->amount_due > 0;
+                $feeAssessed = $ticket->amount_due !== null;
+                $hasFee = $feeAssessed && (float) $ticket->amount_due > 0;
+                $isWaived = $rawMethod === 'waived';
 
                 if (str_contains($rawMethod, 'cash')) {
                     $paymentMethodLabel = 'Cash';
                 } elseif (str_contains($rawMethod, 'online') || str_contains($rawMethod, 'gcash') || str_contains($rawMethod, 'maya')) {
                     $paymentMethodLabel = 'Online';
-                } elseif (str_contains($rawMethod, 'waiv') || !$hasFee) {
+                } elseif ($isWaived) {
                     $paymentMethodLabel = 'Waived';
+                } elseif (!$feeAssessed) {
+                    $paymentMethodLabel = 'Pending assessment';
+                } elseif ((float) $ticket->amount_due === 0.0) {
+                    $paymentMethodLabel = 'No payment required';
                 } else {
-                    $paymentMethodLabel = ucfirst($rawMethod);
+                    $paymentMethodLabel = ucfirst($rawMethod ?: 'Not selected');
                 }
 
                 $isPaid = !empty($ticket->is_paid)
                     || in_array(strtolower((string) ($ticket->payment_status ?? '')), ['paid', 'completed', 'waived'], true)
                     || strtoupper((string) ($ticket->payment_label ?? '')) === 'PAID'
-                    || $paymentMethodLabel === 'Waived';
+                    || $isWaived;
 
                 $badgeText = $ticket->payment_label ?? ($isPaid ? 'PAID' : 'UNPAID');
                 $badgeClasses = $ticket->payment_badge_color
@@ -198,8 +204,12 @@
                             <span class="text-base font-bold text-slate-900">
                                 @if($hasFee)
                                     ₱{{ number_format($ticket->amount_due, 2) }}
+                                @elseif(!$feeAssessed)
+                                    <span class="text-amber-600 font-semibold">Pending assessment</span>
+                                @elseif($isWaived)
+                                    <span class="text-emerald-600 font-semibold">Officially waived</span>
                                 @else
-                                    <span class="text-emerald-600 font-semibold">No fee / Waived</span>
+                                    <span class="text-emerald-600 font-semibold">No fee required</span>
                                 @endif
                             </span>
                         </div>
@@ -236,10 +246,14 @@
                         Payment Instructions
                     </h4>
                     <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
-                        @if($hasFee)
+                        @if(!$feeAssessed)
+                            Your request is awaiting fee assessment by the <strong>Records Intake staff</strong>. Please wait until the amount due is assigned.
+                        @elseif($hasFee)
                             Please proceed to the <strong>Cashier station</strong> to pay in cash, or complete payment via your online portal gateway. Once verified, your status will update to <strong>Release</strong>.
+                        @elseif($isWaived)
+                            Your request has an official payment waiver. You may skip the Cashier station and proceed to <strong>Records Release</strong> when instructed.
                         @else
-                            This request requires <strong>no fee</strong> or is officially waived. You may skip the cashier and proceed straight to the <strong>Release</strong> counter when ready.
+                            No payment is required for this request. You may skip the Cashier station and proceed to <strong>Records Release</strong> when instructed.
                         @endif
                     </p>
                     <div class="mt-6">
