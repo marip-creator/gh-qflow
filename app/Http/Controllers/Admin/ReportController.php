@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Station;
 use App\Models\TicketLog;
 use App\Models\User;
+use App\Support\CsvFormulaProtection;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -127,7 +128,7 @@ class ReportController extends Controller
                 ->orderBy('id')
                 ->chunkById(500, function ($logs) use ($file) {
                     foreach ($logs as $log) {
-                        fputcsv($file, [
+                        $row = [
                             $log->id,
                             $log->created_at?->format('Y-m-d H:i:s'),
                             $log->ticket?->ticket_number ?? 'N/A',
@@ -136,7 +137,12 @@ class ReportController extends Controller
                             $log->staff?->name ?? 'System / Requester',
                             $log->station?->name ?? 'System / Unassigned',
                             $log->notes,
-                        ]);
+                        ];
+
+                        fputcsv(
+                            $file,
+                            array_map([CsvFormulaProtection::class, 'sanitize'], $row)
+                        );
                     }
                 });
 

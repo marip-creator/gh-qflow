@@ -124,7 +124,7 @@ Route::middleware('auth')->group(function () {
 
 // API, public display, and landing page.
 Route::get('/api/now-serving', [NowServingController::class, 'index'])->name('api.now-serving');
-Route::post('/api/chatbot', [ChatbotController::class, 'ask'])->name('api.chatbot');
+Route::post('/api/chatbot', [ChatbotController::class, 'ask'])->middleware('throttle:chatbot')->name('api.chatbot');
 Route::get('/display', fn () => view('display'))->name('display');
 
 Route::get('/', function () {
