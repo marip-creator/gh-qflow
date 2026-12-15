@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Ticket;
+use Illuminate\Support\Collection;
 use Illuminate\View\View;
 
 class DashboardController extends Controller
@@ -14,38 +15,29 @@ class DashboardController extends Controller
 
     public function records(): View
     {
-        $intakeQueue = Ticket::with('user')
-            ->where('status', 'waiting_records_intake')
-            ->orderBy('created_at')
-            ->get();
+        // Load the current Records workload in one query, eager-loading users
+        // once, then partition and sort the collections for the existing view.
+        $ticketsByStatus = Ticket::with('user')
+            ->whereIn('status', [
+                'waiting_records_intake',
+                'waiting_release',
+                'held_records_intake',
+                'held_release',
+                'at_records_intake',
+                'at_release',
+            ])
+            ->get()
+            ->groupBy('status');
 
-        $releaseQueue = Ticket::with('user')
-            ->where('status', 'waiting_release')
-            ->orderBy('updated_at')
-            ->get();
+        $intakeQueue = $this->sortedStatus($ticketsByStatus, 'waiting_records_intake', 'created_at');
+        $releaseQueue = $this->sortedStatus($ticketsByStatus, 'waiting_release', 'updated_at');
+        $heldIntake = $this->sortedStatus($ticketsByStatus, 'held_records_intake', 'updated_at');
+        $heldRelease = $this->sortedStatus($ticketsByStatus, 'held_release', 'updated_at');
 
-        $heldIntake = Ticket::with('user')
-            ->where('status', 'held_records_intake')
-            ->orderBy('updated_at')
-            ->get();
-
-        $heldRelease = Ticket::with('user')
-            ->where('status', 'held_release')
-            ->orderBy('updated_at')
-            ->get();
-
-        // Multiple Records windows can serve tickets simultaneously.
         // Intake and Release share the same physical pool of ten windows.
-        $servingIntake = Ticket::with('user')
-            ->where('status', 'at_records_intake')
-            ->orderBy('window_id')
-            ->get()
+        $servingIntake = $this->sortedStatus($ticketsByStatus, 'at_records_intake', 'window_id')
             ->keyBy('window_id');
-
-        $servingRelease = Ticket::with('user')
-            ->where('status', 'at_release')
-            ->orderBy('window_id')
-            ->get()
+        $servingRelease = $this->sortedStatus($ticketsByStatus, 'at_release', 'window_id')
             ->keyBy('window_id');
 
         return view('dashboards.records', compact(
@@ -60,20 +52,18 @@ class DashboardController extends Controller
 
     public function accounting(): View
     {
-        $queue = Ticket::with('user')
-            ->where('status', 'waiting_accounting')
-            ->orderBy('updated_at')
-            ->get();
-
-        $heldAccounting = Ticket::with('user')
-            ->where('status', 'held_accounting')
-            ->orderBy('updated_at')
-            ->get();
-
-        $servingAccounting = Ticket::with('user')
-            ->where('status', 'at_accounting')
-            ->orderBy('window_id')
+        $ticketsByStatus = Ticket::with('user')
+            ->whereIn('status', [
+                'waiting_accounting',
+                'held_accounting',
+                'at_accounting',
+            ])
             ->get()
+            ->groupBy('status');
+
+        $queue = $this->sortedStatus($ticketsByStatus, 'waiting_accounting', 'updated_at');
+        $heldAccounting = $this->sortedStatus($ticketsByStatus, 'held_accounting', 'updated_at');
+        $servingAccounting = $this->sortedStatus($ticketsByStatus, 'at_accounting', 'window_id')
             ->keyBy('window_id');
 
         return view('dashboards.accounting', compact(
@@ -85,20 +75,18 @@ class DashboardController extends Controller
 
     public function cashier(): View
     {
-        $queue = Ticket::with('user')
-            ->where('status', 'waiting_cashier')
-            ->orderBy('updated_at')
-            ->get();
-
-        $heldCashier = Ticket::with('user')
-            ->where('status', 'held_cashier')
-            ->orderBy('updated_at')
-            ->get();
-
-        $servingCashier = Ticket::with('user')
-            ->where('status', 'at_cashier')
-            ->orderBy('window_id')
+        $ticketsByStatus = Ticket::with('user')
+            ->whereIn('status', [
+                'waiting_cashier',
+                'held_cashier',
+                'at_cashier',
+            ])
             ->get()
+            ->groupBy('status');
+
+        $queue = $this->sortedStatus($ticketsByStatus, 'waiting_cashier', 'updated_at');
+        $heldCashier = $this->sortedStatus($ticketsByStatus, 'held_cashier', 'updated_at');
+        $servingCashier = $this->sortedStatus($ticketsByStatus, 'at_cashier', 'window_id')
             ->keyBy('window_id');
 
         return view('dashboards.cashier', compact(
@@ -106,5 +94,15 @@ class DashboardController extends Controller
             'heldCashier',
             'servingCashier'
         ));
+    }
+
+    /**
+     * Return one status group in the same ordering used by each dashboard list.
+     */
+    private function sortedStatus(Collection $ticketsByStatus, string $status, string $orderBy): Collection
+    {
+        return ($ticketsByStatus->get($status) ?? collect())
+            ->sortBy($orderBy)
+            ->values();
     }
 }

@@ -1,3 +1,4 @@
+
 window.chatbot = function chatbot(config = {}) {
     return {
         open: false,
@@ -39,9 +40,11 @@ window.chatbot = function chatbot(config = {}) {
                         .catch(() => ({}));
 
                     if (!res.ok) {
-                        throw new Error(
+                        const error = new Error(
                             data.message || `Request failed (${res.status})`
                         );
+                        error.status = res.status;
+                        throw error;
                     }
 
                     return data;
@@ -65,13 +68,15 @@ window.chatbot = function chatbot(config = {}) {
                 .catch((err) => {
                     this.hideTyping();
 
-                    this.appendMessage(
-                        'The assistant is temporarily unavailable. ' +
-                        'Please try again shortly.',
-                        'bot'
-                    );
+                    const userMessage = err.status === 429
+                        ? err.message
+                        : 'The assistant is temporarily unavailable. Please try again shortly.';
 
-                    console.error('QFlow chatbot error:', err);
+                    this.appendMessage(userMessage, 'bot');
+
+                    if (err.status !== 429) {
+                        console.error('QFlow chatbot error:', err);
+                    }
                 });
         },
 

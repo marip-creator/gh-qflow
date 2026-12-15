@@ -47,32 +47,50 @@ class StationController extends Controller
             ->orderBy('id')
             ->get();
 
+        // Count every relevant ticket status in one grouped query. The old
+        // implementation issued up to six count queries for each station.
+        $allStatuses = collect($stationStatuses)
+            ->flatMap(fn (array $statuses) => collect($statuses)->flatten())
+            ->unique()
+            ->values()
+            ->all();
+
+        $ticketCounts = Ticket::query()
+            ->select('status')
+            ->selectRaw('COUNT(*) AS aggregate')
+            ->whereIn('status', $allStatuses)
+            ->groupBy('status')
+            ->pluck('aggregate', 'status');
+
+        $countStatuses = static fn (array $statuses): int => (int) collect($statuses)
+            ->sum(fn (string $status) => (int) $ticketCounts->get($status, 0));
+
         foreach ($stations as $station) {
             $statuses = $stationStatuses[$station->id] ?? null;
 
-            $station->setAttribute('waiting_count', $statuses
-                ? Ticket::whereIn('status', $statuses['waiting'])->count()
-                : 0);
+            $station->waiting_count = $statuses
+                ? $countStatuses($statuses['waiting'])
+                : 0;
 
-            $station->setAttribute('serving_count', $statuses
-                ? Ticket::whereIn('status', $statuses['serving'])->count()
-                : 0);
+            $station->serving_count = $statuses
+                ? $countStatuses($statuses['serving'])
+                : 0;
 
-            $station->setAttribute('held_count', $statuses
-                ? Ticket::whereIn('status', $statuses['held'])->count()
-                : 0);
+            $station->held_count = $statuses
+                ? $countStatuses($statuses['held'])
+                : 0;
 
-            $station->setAttribute('release_waiting_count', $statuses
-                ? Ticket::whereIn('status', $statuses['release_waiting'] ?? [])->count()
-                : 0);
+            $station->release_waiting_count = $statuses
+                ? $countStatuses($statuses['release_waiting'] ?? [])
+                : 0;
 
-            $station->setAttribute('release_serving_count', $statuses
-                ? Ticket::whereIn('status', $statuses['release_serving'] ?? [])->count()
-                : 0);
+            $station->release_serving_count = $statuses
+                ? $countStatuses($statuses['release_serving'] ?? [])
+                : 0;
 
-            $station->setAttribute('release_held_count', $statuses
-                ? Ticket::whereIn('status', $statuses['release_held'] ?? [])->count()
-                : 0);
+            $station->release_held_count = $statuses
+                ? $countStatuses($statuses['release_held'] ?? [])
+                : 0;
         }
 
         return view('admin.stations', compact('stations'));

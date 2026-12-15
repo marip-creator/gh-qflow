@@ -17,7 +17,8 @@
     />
 
     {{-- Scripts and Styles --}}
-    @vite(['resources/css/app.css', 'resources/js/app.js', 'resources/js/tickets.js'])</head>
+    @vite(['resources/css/app.css', 'resources/js/app.js'])
+</head>
 
 <body class="font-sans antialiased text-slate-800">
     <div class="min-h-screen bg-slate-100">
@@ -105,6 +106,8 @@
         </main>
 
     </div>
+
+    @include('components.confirmation-modal')
 
     @if(auth()->check() && in_array(auth()->user()->role, ['student', 'parent', 'alumni', 'teacher']))
         <x-chatbot-widget />

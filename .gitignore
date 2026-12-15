@@ -28,3 +28,17 @@ Thumbs.db
 /storage/framework/sessions/*
 /storage/framework/cache/*
 /storage/logs/*
+
+# Ignore local environment files but keep the example template
+.env.*
+!.env.example
+
+# Local database files and backups
+/qflow
+/qflow-*
+/database/*.sqlite
+/database/*.sqlite-*
+/database/*.db
+/database/*.db-*
+/backups/
+/database/backups/

@@ -178,7 +178,9 @@
 
                                 <div class="pt-3 border-t border-slate-200/60 flex items-center justify-between">
                                     <span class="text-xs text-slate-500">
-                                        @if($ticket->amount_due > 0)
+                                        @if($ticket->amount_due === null)
+                                            Fee: Pending assessment
+                                        @elseif((float) $ticket->amount_due > 0)
                                             Fee: ₱{{ number_format($ticket->amount_due, 2) }}
                                         @else
                                             No fee required

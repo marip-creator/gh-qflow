@@ -167,7 +167,10 @@
                         method="POST"
                         action="{{ route('admin.faqs.dismiss', $log) }}"
                         class="mt-3"
-                        onsubmit="return confirm('Dismiss this unanswered question?')"
+                        data-confirm-title="Dismiss unanswered question?"
+                        data-confirm-message="This question will be dismissed and will no longer appear in the pending review list. Continue?"
+                        data-confirm-label="Dismiss Question"
+                        data-confirm-tone="danger"
                     >
                         @csrf
                         <button

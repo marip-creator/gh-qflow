@@ -1,5 +1,5 @@
-import './bootstrap';
 import './chatbot';
+import './confirmation-modal';
 
 import Alpine from 'alpinejs';
 

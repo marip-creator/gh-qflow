@@ -15,6 +15,9 @@ use InvalidArgumentException;
 
 class TicketController extends Controller
 {
+    /** Roles allowed to view ticket status pages for operational support. */
+    private const TICKET_VIEWER_ROLES = ['records', 'accounting', 'cashier', 'admin'];
+
     public function __construct(protected TicketService $ticketService)
     {
     }
@@ -44,12 +47,7 @@ class TicketController extends Controller
     {
         $ticket = Ticket::where('ticket_number', $ticket_number)->firstOrFail();
 
-        $isOwner = $ticket->user_id === Auth::id();
-        $isStaff = in_array(Auth::user()->role, [
-            'records', 'accounting', 'cashier', 'admin',
-        ], true);
-
-        abort_unless($isOwner || $isStaff, 403);
+        $this->authorizeTicketViewer($ticket);
 
         $waitEstimate = $this->ticketService->getWaitEstimate($ticket);
         $queuePosition = $waitEstimate['queue_position'];
@@ -71,12 +69,7 @@ class TicketController extends Controller
     {
         $ticket = Ticket::where('ticket_number', $ticket_number)->firstOrFail();
 
-        $isOwner = $ticket->user_id === Auth::id();
-        $isStaff = in_array(Auth::user()->role, [
-            'records', 'accounting', 'cashier', 'admin',
-        ], true);
-
-        abort_unless($isOwner || $isStaff, 403);
+        $this->authorizeTicketViewer($ticket);
 
         $waitEstimate = $this->ticketService->getWaitEstimate($ticket);
 
@@ -87,6 +80,21 @@ class TicketController extends Controller
             'estimated_wait_minutes' => $waitEstimate['estimated_wait_minutes'],
             'wait_estimate_note' => $waitEstimate['note'],
         ]);
+    }
+
+    /**
+     * Ensure the ticket status page and its polling endpoint use the same access rule.
+     * Owners and operational staff may view a ticket; other requesters may not.
+     */
+    private function authorizeTicketViewer(Ticket $ticket): void
+    {
+        $user = Auth::user();
+
+        $isOwner = $user !== null && $ticket->user_id === $user->id;
+        $isStaff = $user !== null
+            && in_array($user->role, self::TICKET_VIEWER_ROLES, true);
+
+        abort_unless($isOwner || $isStaff, 403);
     }
 
     // -----------------------------------------------------------------

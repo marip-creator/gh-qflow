@@ -91,29 +91,36 @@
                     }
                 @endphp
 
-                <div class="pt-8 pb-12">
+                <div class="pt-8 pb-6 sm:pb-8">
                     <h4 class="text-sm font-semibold text-slate-700 mb-6">Queue Progress & Routing</h4>
-                    <div class="relative flex items-center justify-between max-w-2xl mx-auto">
+                    <div class="flex w-full max-w-2xl mx-auto items-start">
                         @foreach($steps as $index => $step)
                             @php
                                 $isCompleted = $index < $currentIndex;
                                 $isCurrent = $index === $currentIndex;
+                                $mobileLabels = ['Records', 'Acct.', 'Cashier', 'Release', 'Done'];
                             @endphp
-                            <div class="flex flex-col items-center relative z-10">
-                                <div class="flex h-10 w-10 items-center justify-center rounded-full font-bold text-sm transition-all duration-300
-                                    {{ $isCompleted ? 'bg-emerald-600 text-white shadow-md shadow-emerald-200' : ($isCurrent ? 'bg-blue-600 text-white ring-4 ring-blue-100 shadow-lg shadow-blue-200 animate-pulse' : 'bg-slate-100 text-slate-400 border border-slate-200') }}">
+                            <div class="flex min-w-0 flex-1 flex-col items-center">
+                                <div
+                                    class="flex h-9 w-9 sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-full font-bold text-sm transition-all duration-300
+                                    {{ $isCompleted ? 'bg-emerald-600 text-white shadow-md shadow-emerald-200' : ($isCurrent ? 'bg-blue-600 text-white ring-4 ring-blue-100 shadow-lg shadow-blue-200 animate-pulse' : 'bg-slate-100 text-slate-400 border border-slate-200') }}"
+                                    aria-current="{{ $isCurrent ? 'step' : 'false' }}"
+                                >
                                     @if($isCompleted)
-                                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
                                     @else
                                         {{ $index + 1 }}
                                     @endif
                                 </div>
-                                <span class="absolute top-12 text-xs font-semibold whitespace-nowrap {{ $isCurrent ? 'text-blue-600 font-bold' : ($isCompleted ? 'text-emerald-700' : 'text-slate-400') }}">
+                                <span class="mt-2 min-h-[2rem] w-full px-0.5 text-center text-[9px] leading-3 font-semibold sm:hidden {{ $isCurrent ? 'text-blue-600 font-bold' : ($isCompleted ? 'text-emerald-700' : 'text-slate-400') }}">
+                                    {{ $mobileLabels[$index] }}
+                                </span>
+                                <span class="mt-2 hidden min-h-[2rem] w-full text-center text-xs leading-4 font-semibold sm:block {{ $isCurrent ? 'text-blue-600 font-bold' : ($isCompleted ? 'text-emerald-700' : 'text-slate-400') }}">
                                     {{ $step['label'] }}
                                 </span>
                             </div>
                             @if(!$loop->last)
-                                <div class="flex-1 h-1 mx-2 rounded {{ $index < $currentIndex ? 'bg-emerald-500' : 'bg-slate-200' }}"></div>
+                                <div class="mt-4 sm:mt-[1.125rem] h-1 min-w-1 flex-1 rounded {{ $index < $currentIndex ? 'bg-emerald-500' : 'bg-slate-200' }}"></div>
                             @endif
                         @endforeach
                     </div>
@@ -132,15 +139,19 @@
             )
                 <div class="mt-6 border-t border-slate-100 pt-5">
                     <form
+                        id="ticket-cancel-form"
                         action="{{ route('tickets.cancel', $ticket) }}"
                         method="POST"
-                        onsubmit="return confirm('Are you sure you want to cancel this ticket? This action cannot be undone.');"
+                        data-confirm-title="Cancel this ticket?"
+                        data-confirm-message="Are you sure you want to cancel ticket {{ $ticket->display_number }}? This action cannot be undone."
+                        data-confirm-label="Cancel Ticket"
+                        data-confirm-cancel-label="Keep Ticket"
+                        data-confirm-tone="danger"
                     >
                         @csrf
-
                         <button
                             type="submit"
-                            class="rounded-lg bg-red-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-red-700 transition"
+                            class="rounded-lg bg-red-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-red-700 transition focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-2"
                         >
                             Cancel Ticket
                         </button>
@@ -151,22 +162,28 @@
             {{-- Financial & Payment Info Card --}}
             @php
                 $rawMethod = strtolower((string) ($ticket->payment_method ?? ''));
-                $hasFee = isset($ticket->amount_due) && (float) $ticket->amount_due > 0;
+                $feeAssessed = $ticket->amount_due !== null;
+                $hasFee = $feeAssessed && (float) $ticket->amount_due > 0;
+                $isWaived = $rawMethod === 'waived';
 
                 if (str_contains($rawMethod, 'cash')) {
                     $paymentMethodLabel = 'Cash';
                 } elseif (str_contains($rawMethod, 'online') || str_contains($rawMethod, 'gcash') || str_contains($rawMethod, 'maya')) {
                     $paymentMethodLabel = 'Online';
-                } elseif (str_contains($rawMethod, 'waiv') || !$hasFee) {
+                } elseif ($isWaived) {
                     $paymentMethodLabel = 'Waived';
+                } elseif (!$feeAssessed) {
+                    $paymentMethodLabel = 'Pending assessment';
+                } elseif ((float) $ticket->amount_due === 0.0) {
+                    $paymentMethodLabel = 'No payment required';
                 } else {
-                    $paymentMethodLabel = ucfirst($rawMethod);
+                    $paymentMethodLabel = ucfirst($rawMethod ?: 'Not selected');
                 }
 
                 $isPaid = !empty($ticket->is_paid)
                     || in_array(strtolower((string) ($ticket->payment_status ?? '')), ['paid', 'completed', 'waived'], true)
                     || strtoupper((string) ($ticket->payment_label ?? '')) === 'PAID'
-                    || $paymentMethodLabel === 'Waived';
+                    || $isWaived;
 
                 $badgeText = $ticket->payment_label ?? ($isPaid ? 'PAID' : 'UNPAID');
                 $badgeClasses = $ticket->payment_badge_color
@@ -187,8 +204,12 @@
                             <span class="text-base font-bold text-slate-900">
                                 @if($hasFee)
                                     ₱{{ number_format($ticket->amount_due, 2) }}
+                                @elseif(!$feeAssessed)
+                                    <span class="text-amber-600 font-semibold">Pending assessment</span>
+                                @elseif($isWaived)
+                                    <span class="text-emerald-600 font-semibold">Officially waived</span>
                                 @else
-                                    <span class="text-emerald-600 font-semibold">No fee / Waived</span>
+                                    <span class="text-emerald-600 font-semibold">No fee required</span>
                                 @endif
                             </span>
                         </div>
@@ -225,10 +246,14 @@
                         Payment Instructions
                     </h4>
                     <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
-                        @if($hasFee)
+                        @if(!$feeAssessed)
+                            Your request is awaiting fee assessment by the <strong>Records Intake staff</strong>. Please wait until the amount due is assigned.
+                        @elseif($hasFee)
                             Please proceed to the <strong>Cashier station</strong> to pay in cash, or complete payment via your online portal gateway. Once verified, your status will update to <strong>Release</strong>.
+                        @elseif($isWaived)
+                            Your request has an official payment waiver. You may skip the Cashier station and proceed to <strong>Records Release</strong> when instructed.
                         @else
-                            This request requires <strong>no fee</strong> or is officially waived. You may skip the cashier and proceed straight to the <strong>Release</strong> counter when ready.
+                            No payment is required for this request. You may skip the Cashier station and proceed to <strong>Records Release</strong> when instructed.
                         @endif
                     </p>
                     <div class="mt-6">
@@ -358,9 +383,12 @@
                     if (event.target === modal) closeModal();
                 });
                 document.addEventListener('keydown', (event) => {
-                    if (event.key === 'Escape' && !modal.classList.contains('hidden')) {
-                        closeModal();
+                    if (event.key !== 'Escape') return;
+                    if (cancelModal && !cancelModal.classList.contains('hidden')) {
+                        closeCancelModal();
+                        return;
                     }
+                    if (!modal.classList.contains('hidden')) closeModal();
                 });
 
                 // Show the modal immediately when the ticket was already completed/cancelled.

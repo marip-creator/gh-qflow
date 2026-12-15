@@ -38,11 +38,6 @@ class Ticket extends Model
         return $this->hasMany(TicketLog::class)->orderBy('created_at');
     }
 
-    public function latestLog()
-    {
-        return $this->hasOne(TicketLog::class)->latestOfMany();
-    }
-
     /** Return the physical station currently responsible for this ticket. */
     public function currentStationId(): ?int
     {
@@ -66,11 +61,6 @@ class Ticket extends Model
     public function isBeingServed(): bool
     {
         return str_starts_with($this->status, 'at_');
-    }
-
-    public function isFinished(): bool
-    {
-        return in_array($this->status, ['completed', 'cancelled'], true);
     }
 
     /** Display the short public-facing ticket number, e.g. A-007. */
