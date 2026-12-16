@@ -26,16 +26,31 @@
                             </div>
                         @endif
                     </div>
-                    <div class="flex items-center gap-4">
-                        <div class="text-right">
-                            <span class="block text-xs text-slate-400">Queue Position</span>
-                            <span class="text-xl font-bold text-slate-900">#{{ $queuePosition ?? 'N/A' }}</span>
+                    <div class="flex flex-col items-start gap-1 sm:items-end">
+                        <div class="flex items-center gap-4">
+                            <div class="text-right">
+                                <span class="block text-xs text-slate-400">Queue Position</span>
+                                <span
+                                    id="ticket-queue-position"
+                                    class="text-xl font-bold text-slate-900"
+                                    aria-live="polite"
+                                >{{ $queuePosition ? '#' . $queuePosition : '—' }}</span>
+                            </div>
+                            <div class="h-8 w-px bg-slate-200"></div>
+                            <div class="text-left">
+                                <span class="block text-xs text-slate-400">Est. Until Service</span>
+                                <span
+                                    id="ticket-estimated-wait"
+                                    class="text-xl font-bold text-blue-600"
+                                    aria-live="polite"
+                                >{{ $estimatedWait === 0 ? 'Next to be called' : ($estimatedWait !== null ? '~' . $estimatedWait . ' mins' : '—') }}</span>
+                            </div>
                         </div>
-                        <div class="h-8 w-px bg-slate-200"></div>
-                        <div class="text-left">
-                            <span class="block text-xs text-slate-400">Est. Wait</span>
-                            <span class="text-xl font-bold text-blue-600">{{ $estimatedWait ?? 0 }} mins</span>
-                        </div>
+                        <p
+                            id="ticket-estimated-wait-note"
+                            class="max-w-xs text-right text-[11px] leading-4 text-slate-400"
+                            aria-live="polite"
+                        >{{ $waitEstimateNote }}</p>
                     </div>
                 </div>
 
@@ -76,29 +91,36 @@
                     }
                 @endphp
 
-                <div class="pt-8 pb-12">
+                <div class="pt-8 pb-6 sm:pb-8">
                     <h4 class="text-sm font-semibold text-slate-700 mb-6">Queue Progress & Routing</h4>
-                    <div class="relative flex items-center justify-between max-w-2xl mx-auto">
+                    <div class="flex w-full max-w-2xl mx-auto items-start">
                         @foreach($steps as $index => $step)
                             @php
                                 $isCompleted = $index < $currentIndex;
                                 $isCurrent = $index === $currentIndex;
+                                $mobileLabels = ['Records', 'Acct.', 'Cashier', 'Release', 'Done'];
                             @endphp
-                            <div class="flex flex-col items-center relative z-10">
-                                <div class="flex h-10 w-10 items-center justify-center rounded-full font-bold text-sm transition-all duration-300
-                                    {{ $isCompleted ? 'bg-emerald-600 text-white shadow-md shadow-emerald-200' : ($isCurrent ? 'bg-blue-600 text-white ring-4 ring-blue-100 shadow-lg shadow-blue-200 animate-pulse' : 'bg-slate-100 text-slate-400 border border-slate-200') }}">
+                            <div class="flex min-w-0 flex-1 flex-col items-center">
+                                <div
+                                    class="flex h-9 w-9 sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-full font-bold text-sm transition-all duration-300
+                                    {{ $isCompleted ? 'bg-emerald-600 text-white shadow-md shadow-emerald-200' : ($isCurrent ? 'bg-blue-600 text-white ring-4 ring-blue-100 shadow-lg shadow-blue-200 animate-pulse' : 'bg-slate-100 text-slate-400 border border-slate-200') }}"
+                                    aria-current="{{ $isCurrent ? 'step' : 'false' }}"
+                                >
                                     @if($isCompleted)
-                                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>
+                                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
                                     @else
                                         {{ $index + 1 }}
                                     @endif
                                 </div>
-                                <span class="absolute top-12 text-xs font-semibold whitespace-nowrap {{ $isCurrent ? 'text-blue-600 font-bold' : ($isCompleted ? 'text-emerald-700' : 'text-slate-400') }}">
+                                <span class="mt-2 min-h-[2rem] w-full px-0.5 text-center text-[9px] leading-3 font-semibold sm:hidden {{ $isCurrent ? 'text-blue-600 font-bold' : ($isCompleted ? 'text-emerald-700' : 'text-slate-400') }}">
+                                    {{ $mobileLabels[$index] }}
+                                </span>
+                                <span class="mt-2 hidden min-h-[2rem] w-full text-center text-xs leading-4 font-semibold sm:block {{ $isCurrent ? 'text-blue-600 font-bold' : ($isCompleted ? 'text-emerald-700' : 'text-slate-400') }}">
                                     {{ $step['label'] }}
                                 </span>
                             </div>
                             @if(!$loop->last)
-                                <div class="flex-1 h-1 mx-2 rounded {{ $index < $currentIndex ? 'bg-emerald-500' : 'bg-slate-200' }}"></div>
+                                <div class="mt-4 sm:mt-[1.125rem] h-1 min-w-1 flex-1 rounded {{ $index < $currentIndex ? 'bg-emerald-500' : 'bg-slate-200' }}"></div>
                             @endif
                         @endforeach
                     </div>
@@ -117,15 +139,19 @@
             )
                 <div class="mt-6 border-t border-slate-100 pt-5">
                     <form
+                        id="ticket-cancel-form"
                         action="{{ route('tickets.cancel', $ticket) }}"
                         method="POST"
-                        onsubmit="return confirm('Are you sure you want to cancel this ticket? This action cannot be undone.');"
+                        data-confirm-title="Cancel this ticket?"
+                        data-confirm-message="Are you sure you want to cancel ticket {{ $ticket->display_number }}? This action cannot be undone."
+                        data-confirm-label="Cancel Ticket"
+                        data-confirm-cancel-label="Keep Ticket"
+                        data-confirm-tone="danger"
                     >
                         @csrf
-
                         <button
                             type="submit"
-                            class="rounded-lg bg-red-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-red-700 transition"
+                            class="rounded-lg bg-red-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-red-700 transition focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-2"
                         >
                             Cancel Ticket
                         </button>
@@ -136,22 +162,28 @@
             {{-- Financial & Payment Info Card --}}
             @php
                 $rawMethod = strtolower((string) ($ticket->payment_method ?? ''));
-                $hasFee = isset($ticket->amount_due) && (float) $ticket->amount_due > 0;
+                $feeAssessed = $ticket->amount_due !== null;
+                $hasFee = $feeAssessed && (float) $ticket->amount_due > 0;
+                $isWaived = $rawMethod === 'waived';
 
                 if (str_contains($rawMethod, 'cash')) {
                     $paymentMethodLabel = 'Cash';
                 } elseif (str_contains($rawMethod, 'online') || str_contains($rawMethod, 'gcash') || str_contains($rawMethod, 'maya')) {
                     $paymentMethodLabel = 'Online';
-                } elseif (str_contains($rawMethod, 'waiv') || !$hasFee) {
+                } elseif ($isWaived) {
                     $paymentMethodLabel = 'Waived';
+                } elseif (!$feeAssessed) {
+                    $paymentMethodLabel = 'Pending assessment';
+                } elseif ((float) $ticket->amount_due === 0.0) {
+                    $paymentMethodLabel = 'No payment required';
                 } else {
-                    $paymentMethodLabel = ucfirst($rawMethod);
+                    $paymentMethodLabel = ucfirst($rawMethod ?: 'Not selected');
                 }
 
                 $isPaid = !empty($ticket->is_paid)
                     || in_array(strtolower((string) ($ticket->payment_status ?? '')), ['paid', 'completed', 'waived'], true)
                     || strtoupper((string) ($ticket->payment_label ?? '')) === 'PAID'
-                    || $paymentMethodLabel === 'Waived';
+                    || $isWaived;
 
                 $badgeText = $ticket->payment_label ?? ($isPaid ? 'PAID' : 'UNPAID');
                 $badgeClasses = $ticket->payment_badge_color
@@ -172,8 +204,12 @@
                             <span class="text-base font-bold text-slate-900">
                                 @if($hasFee)
                                     ₱{{ number_format($ticket->amount_due, 2) }}
+                                @elseif(!$feeAssessed)
+                                    <span class="text-amber-600 font-semibold">Pending assessment</span>
+                                @elseif($isWaived)
+                                    <span class="text-emerald-600 font-semibold">Officially waived</span>
                                 @else
-                                    <span class="text-emerald-600 font-semibold">No fee / Waived</span>
+                                    <span class="text-emerald-600 font-semibold">No fee required</span>
                                 @endif
                             </span>
                         </div>
@@ -210,10 +246,14 @@
                         Payment Instructions
                     </h4>
                     <p class="text-xs sm:text-sm text-slate-600 leading-relaxed">
-                        @if($hasFee)
+                        @if(!$feeAssessed)
+                            Your request is awaiting fee assessment by the <strong>Records Intake staff</strong>. Please wait until the amount due is assigned.
+                        @elseif($hasFee)
                             Please proceed to the <strong>Cashier station</strong> to pay in cash, or complete payment via your online portal gateway. Once verified, your status will update to <strong>Release</strong>.
+                        @elseif($isWaived)
+                            Your request has an official payment waiver. You may skip the Cashier station and proceed to <strong>Records Release</strong> when instructed.
                         @else
-                            This request requires <strong>no fee</strong> or is officially waived. You may skip the cashier and proceed straight to the <strong>Release</strong> counter when ready.
+                            No payment is required for this request. You may skip the Cashier station and proceed to <strong>Records Release</strong> when instructed.
                         @endif
                     </p>
                     <div class="mt-6">
@@ -226,4 +266,204 @@
 
         </div>
     </div>
+
+
+    @php
+        $ticketIsTerminal = in_array($ticket->status, ['completed', 'cancelled'], true);
+        $isTicketOwner = $ticket->user_id === auth()->id();
+    @endphp
+
+    @if ($isTicketOwner)
+        {{-- This modal opens immediately for terminal tickets or when the live watcher detects completion. --}}
+        <div
+            id="ticket-completion-modal"
+            class="fixed inset-0 z-[100] flex items-center justify-center bg-slate-950/60 p-4 {{ $ticketIsTerminal ? '' : 'hidden' }}"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="ticket-completion-title"
+            aria-describedby="ticket-completion-description"
+            aria-hidden="{{ $ticketIsTerminal ? 'false' : 'true' }}"
+            data-current-status="{{ $ticket->status }}"
+            data-state-url="{{ route('tickets.state', ['ticket_number' => $ticket->ticket_number]) }}"
+            data-ticket-number="{{ $ticket->display_number }}"
+        >
+            <div class="w-full max-w-md rounded-2xl bg-white p-7 shadow-2xl ring-1 ring-slate-200">
+                <div
+                    id="ticket-completion-icon"
+                    class="mx-auto mb-5 flex h-16 w-16 items-center justify-center rounded-full {{ $ticket->status === 'completed' ? 'bg-emerald-100 text-emerald-700' : 'bg-red-100 text-red-700' }}"
+                >
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-9 w-9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        @if ($ticket->status === 'completed')
+                            <path d="M20 6L9 17l-5-5" />
+                        @else
+                            <path d="M18 6L6 18M6 6l12 12" />
+                        @endif
+                    </svg>
+                </div>
+
+                <h3 id="ticket-completion-title" class="text-center text-xl font-bold text-slate-900">
+                    {{ $ticket->status === 'completed' ? 'Your request has been completed!' : 'Your ticket was cancelled' }}
+                </h3>
+                <p id="ticket-completion-description" class="mt-3 text-center text-sm leading-6 text-slate-600">
+                    @if ($ticket->status === 'completed')
+                        Ticket <span class="font-semibold text-slate-800">{{ $ticket->display_number }}</span> has been marked as completed. You may return to your dashboard or review the ticket details.
+                    @else
+                        Ticket <span class="font-semibold text-slate-800">{{ $ticket->display_number }}</span> has been cancelled and is no longer part of the active queue.
+                    @endif
+                </p>
+
+                <div class="mt-7 flex flex-col-reverse gap-3 sm:flex-row">
+                    <button
+                        type="button"
+                        id="ticket-completion-stay"
+                        class="inline-flex flex-1 items-center justify-center rounded-lg border border-slate-300 bg-white px-4 py-3 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
+                    >
+                        Stay on Ticket Status
+                    </button>
+                    <a
+                        href="{{ route('dashboard') }}"
+                        class="inline-flex flex-1 items-center justify-center rounded-lg bg-blue-600 px-4 py-3 text-sm font-semibold text-white transition hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
+                    >
+                        Return to Dashboard
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <script>
+            document.addEventListener('DOMContentLoaded', () => {
+                const modal = document.getElementById('ticket-completion-modal');
+                if (!modal) return;
+
+                const title = document.getElementById('ticket-completion-title');
+                const description = document.getElementById('ticket-completion-description');
+                const stayButton = document.getElementById('ticket-completion-stay');
+                const icon = document.getElementById('ticket-completion-icon');
+                const ticketNumber = modal.dataset.ticketNumber || 'your ticket';
+                const stateUrl = modal.dataset.stateUrl;
+                let currentStatus = modal.dataset.currentStatus;
+                let pollingTimer = null;
+
+                const isTerminal = (status) => ['completed', 'cancelled'].includes(status);
+
+                const openModal = (status) => {
+                    if (status === 'completed') {
+                        title.textContent = 'Your request has been completed!';
+                        description.textContent = `Ticket ${ticketNumber} has been marked as completed. You may return to your dashboard or review the ticket details.`;
+                        icon?.classList.remove('bg-red-100', 'text-red-700');
+                        icon?.classList.add('bg-emerald-100', 'text-emerald-700');
+                        if (icon) icon.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" class="h-9 w-9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5" /></svg>';
+                    } else {
+                        title.textContent = 'Your ticket was cancelled';
+                        description.textContent = `Ticket ${ticketNumber} has been cancelled and is no longer part of the active queue.`;
+                        icon?.classList.remove('bg-emerald-100', 'text-emerald-700');
+                        icon?.classList.add('bg-red-100', 'text-red-700');
+                        if (icon) icon.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" class="h-9 w-9" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12" /></svg>';
+                    }
+
+                    modal.classList.remove('hidden');
+                    modal.setAttribute('aria-hidden', 'false');
+                    document.body.classList.add('overflow-hidden');
+                    stayButton?.focus();
+
+                    if (pollingTimer) {
+                        window.clearInterval(pollingTimer);
+                        pollingTimer = null;
+                    }
+                };
+
+                const closeModal = () => {
+                    modal.classList.add('hidden');
+                    modal.setAttribute('aria-hidden', 'true');
+                    document.body.classList.remove('overflow-hidden');
+                };
+
+                stayButton?.addEventListener('click', closeModal);
+                modal.addEventListener('click', (event) => {
+                    if (event.target === modal) closeModal();
+                });
+                document.addEventListener('keydown', (event) => {
+                    if (event.key !== 'Escape') return;
+                    if (cancelModal && !cancelModal.classList.contains('hidden')) {
+                        closeCancelModal();
+                        return;
+                    }
+                    if (!modal.classList.contains('hidden')) closeModal();
+                });
+
+                // Show the modal immediately when the ticket was already completed/cancelled.
+                if (isTerminal(currentStatus)) {
+                    openModal(currentStatus);
+                    return;
+                }
+
+                // While the owner watches the page, detect when staff complete or cancel the ticket.
+                const checkTicketStatus = async () => {
+                    if (document.visibilityState !== 'visible' || !stateUrl) return;
+
+                    try {
+                        const response = await fetch(stateUrl, {
+                            method: 'GET',
+                            credentials: 'same-origin',
+                            cache: 'no-store',
+                            headers: {
+                                'Accept': 'application/json',
+                                'X-Requested-With': 'XMLHttpRequest'
+                            }
+                        });
+
+                        if (!response.ok) {
+                            if ([401, 403, 404].includes(response.status)) {
+                                window.clearInterval(pollingTimer);
+                                pollingTimer = null;
+                            }
+                            return;
+                        }
+
+                        const data = await response.json();
+
+                        // Refresh queue position and estimated wait even when
+                        // the ticket status itself has not changed.
+                        const queuePosition = document.getElementById('ticket-queue-position');
+                        const estimatedWait = document.getElementById('ticket-estimated-wait');
+                        const estimateNote = document.getElementById('ticket-estimated-wait-note');
+
+                        if (queuePosition) {
+                            queuePosition.textContent = Number.isInteger(data.queue_position) && data.queue_position > 0
+                                ? `#${data.queue_position}`
+                                : '—';
+                        }
+
+                        if (estimatedWait) {
+                            estimatedWait.textContent = Number.isInteger(data.estimated_wait_minutes) && data.estimated_wait_minutes >= 0
+                                ? (data.estimated_wait_minutes === 0 ? 'Next to be called' : `~${data.estimated_wait_minutes} mins`)
+                                : '—';
+                        }
+
+                        if (estimateNote && typeof data.wait_estimate_note === 'string') {
+                            estimateNote.textContent = data.wait_estimate_note;
+                        }
+
+                        if (!data.status || data.status === currentStatus) return;
+
+                        currentStatus = data.status;
+
+                        if (data.terminal || isTerminal(data.status)) {
+                            openModal(data.status);
+                        } else {
+                            // Refresh progress, queue position, and station information after a routing change.
+                            window.location.reload();
+                        }
+                    } catch (error) {
+                        // Keep the status page usable during temporary network interruptions.
+                        console.warn('Unable to refresh ticket status right now.', error);
+                    }
+                };
+
+                // Keep requests modest; no polling is done while the browser tab is hidden.
+                pollingTimer = window.setInterval(checkTicketStatus, 8000);
+            });
+        </script>
+    @endif
+
 </x-app-layout>
