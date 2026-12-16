@@ -40,6 +40,69 @@ class AdminManagementTest extends TestCase
         $this->assertTrue(Hash::check('StrongPass123', $user->password));
     }
 
+    public function test_admin_cannot_create_station_staff_without_a_station_assignment(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+
+        $this->actingAs($admin)->from(route('admin.users'))->post(route('admin.users.store'), [
+            'name' => 'Unassigned Records Staff',
+            'email' => 'unassigned.records@example.test',
+            'password' => 'StrongPass123',
+            'role' => 'records',
+        ])->assertSessionHasErrors('station_id');
+
+        $this->assertDatabaseMissing('users', ['email' => 'unassigned.records@example.test']);
+    }
+
+    public function test_admin_cannot_assign_staff_to_the_wrong_station(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $accounting = Station::create(['name' => 'Accounting', 'is_active' => true]);
+
+        $this->actingAs($admin)->from(route('admin.users'))->post(route('admin.users.store'), [
+            'name' => 'Misassigned Records Staff',
+            'email' => 'misassigned.records@example.test',
+            'password' => 'StrongPass123',
+            'role' => 'records',
+            'station_id' => $accounting->id,
+        ])->assertSessionHasErrors('station_id');
+
+        $this->assertDatabaseMissing('users', ['email' => 'misassigned.records@example.test']);
+    }
+
+    public function test_admin_cannot_assign_staff_to_an_inactive_station(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $records = Station::create(['name' => 'Records', 'is_active' => false]);
+
+        $this->actingAs($admin)->from(route('admin.users'))->post(route('admin.users.store'), [
+            'name' => 'Inactive Station Staff',
+            'email' => 'inactive.station@example.test',
+            'password' => 'StrongPass123',
+            'role' => 'records',
+            'station_id' => $records->id,
+        ])->assertSessionHasErrors('station_id');
+
+        $this->assertDatabaseMissing('users', ['email' => 'inactive.station@example.test']);
+    }
+
+    public function test_admin_account_is_created_without_a_station_assignment(): void
+    {
+        $admin = User::factory()->create(['role' => 'admin']);
+        $records = Station::create(['name' => 'Records', 'is_active' => true]);
+
+        $this->actingAs($admin)->post(route('admin.users.store'), [
+            'name' => 'Additional Administrator',
+            'email' => 'additional.admin@example.test',
+            'password' => 'StrongPass123',
+            'role' => 'admin',
+            'station_id' => $records->id,
+        ])->assertRedirect(route('admin.users', ['tab' => 'staff']))->assertSessionHas('success');
+
+        $created = User::where('email', 'additional.admin@example.test')->firstOrFail();
+        $this->assertNull($created->station_id);
+    }
+
     public function test_admin_cannot_create_an_end_user_through_staff_account_form(): void
     {
         $admin = User::factory()->create(['role' => 'admin']);

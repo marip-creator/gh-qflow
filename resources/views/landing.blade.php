@@ -192,7 +192,10 @@
     {{-- ==================== FOOTER ==================== --}}
     <footer class="border-t border-slate-200 bg-white">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 text-center text-xs text-slate-500">
-            © {{ date('Y') }} QFlow — Queue Management &amp; Records System. All rights reserved.
+            <p>© {{ date('Y') }} QFlow — Queue Management &amp; Records System. All rights reserved.</p>
+            <p class="mt-2">
+                <a href="{{ route('privacy') }}" class="font-semibold text-blue-700 hover:underline">Privacy Notice</a>
+            </p>
         </div>
     </footer>
 

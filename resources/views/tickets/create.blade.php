@@ -66,7 +66,16 @@
                             Please describe the specific document or request when selecting Others.
                         </p>
                         <p class="mt-1 text-xs text-slate-500">Max 500 characters.</p>
+                        <p class="mt-2 text-xs text-slate-500">
+                            Include only details needed for this request. Do not enter passwords, government ID numbers,
+                            bank/card details, or unrelated sensitive information.
+                        </p>
                     </div>
+
+                    <p class="mt-5 text-xs text-slate-500">
+                        Ticket details are used to process and track this request. See the
+                        <a href="{{ route('privacy') }}" class="font-semibold text-blue-700 underline underline-offset-2">QFlow Privacy Notice</a>.
+                    </p>
 
                     {{-- Actions --}}
                     <div class="mt-8 flex flex-col sm:flex-row gap-3">

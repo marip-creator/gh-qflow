@@ -150,6 +150,10 @@
                     Send
                 </button>
             </form>
+            <p class="mt-2 text-[11px] leading-4 text-gray-500">
+                Chat messages are logged for FAQ review. Please do not enter passwords or sensitive personal details.
+                <a href="{{ route('privacy') }}" class="font-semibold text-blue-700 underline underline-offset-2">Privacy Notice</a>.
+            </p>
         </div>
     </div>
 </div>

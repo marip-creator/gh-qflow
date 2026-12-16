@@ -43,6 +43,12 @@
                 </p>
             </div>
 
+            <div class="mb-5 rounded-lg border border-blue-100 bg-blue-50 px-4 py-3 text-xs sm:text-sm text-blue-900">
+                Before creating an account, please review the
+                <a href="{{ route('privacy') }}" class="font-semibold underline underline-offset-2 hover:text-blue-700">QFlow Privacy Notice</a>
+                to understand how account and transaction information is used.
+            </div>
+
             <form method="POST" action="{{ route('register') }}">
                 @csrf
 
@@ -119,10 +125,12 @@
                         <option value="alumni" {{ old('role') == 'alumni' ? 'selected' : '' }}>
                             Alumni
                         </option>
-                        <option value="teacher" {{ old('role') == 'teacher' ? 'selected' : '' }}>
-                            Teacher / Faculty
-                        </option>
+                        {{-- Teacher access is provisioned separately after verification. --}}
                     </select>
+
+                    <p class="mt-1.5 text-xs text-slate-500">
+                        Teacher / Faculty accounts are issued separately by the QFlow administrator and cannot be self-selected during public registration.
+                    </p>
 
                     <x-input-error
                         :messages="$errors->get('role')"
