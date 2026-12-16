@@ -119,10 +119,12 @@
                         <option value="alumni" {{ old('role') == 'alumni' ? 'selected' : '' }}>
                             Alumni
                         </option>
-                        <option value="teacher" {{ old('role') == 'teacher' ? 'selected' : '' }}>
-                            Teacher / Faculty
-                        </option>
+                        {{-- Teacher access is provisioned separately after verification. --}}
                     </select>
+
+                    <p class="mt-1.5 text-xs text-slate-500">
+                        Teacher / Faculty accounts are issued separately by the QFlow administrator and cannot be self-selected during public registration.
+                    </p>
 
                     <x-input-error
                         :messages="$errors->get('role')"
