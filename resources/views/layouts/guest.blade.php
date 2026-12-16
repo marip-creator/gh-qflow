@@ -28,7 +28,10 @@
 
     {{-- Footer --}}
     <footer class="py-4 text-center text-xs text-slate-500">
-        &copy; {{ date('Y') }} QFlow. All rights reserved.
+        <p>&copy; {{ date('Y') }} QFlow. All rights reserved.</p>
+        <p class="mt-1">
+            <a href="{{ route('privacy') }}" class="font-semibold text-blue-700 hover:underline">Privacy Notice</a>
+        </p>
     </footer>
 
 </body>

@@ -122,6 +122,9 @@ Route::middleware('auth')->group(function () {
     Route::get('/status/{ticket_number}/state', [TicketController::class, 'state'])->name('tickets.state');
 });
 
+// Public privacy notice is available to both guests and authenticated users.
+Route::view('/privacy', 'privacy')->name('privacy');
+
 // API, public display, and landing page.
 Route::get('/api/now-serving', [NowServingController::class, 'index'])->name('api.now-serving');
 Route::post('/api/chatbot', [ChatbotController::class, 'ask'])->middleware('throttle:chatbot')->name('api.chatbot');

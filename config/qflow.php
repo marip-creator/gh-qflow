@@ -3,6 +3,25 @@
 return [
     /*
     |--------------------------------------------------------------------------
+    | Privacy notice contact information
+    |--------------------------------------------------------------------------
+    |
+    | Set the official institution name and DPO/privacy contact in the local
+    | .env file before any real institutional deployment. The defaults are
+    | intentionally generic and must not be mistaken for an approved PIC/DPO.
+    |
+    */
+    'privacy_controller' => env(
+        'QFLOW_PRIVACY_CONTROLLER',
+        'The school or institution operating this QFlow deployment'
+    ),
+    'privacy_contact' => env(
+        'QFLOW_PRIVACY_CONTACT',
+        'Contact the institution’s designated Data Protection Officer or authorized QFlow administrator through official school channels.'
+    ),
+
+    /*
+    |--------------------------------------------------------------------------
     | Local demo-account seeding
     |--------------------------------------------------------------------------
     |
