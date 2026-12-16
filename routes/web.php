@@ -94,6 +94,7 @@ Route::prefix('admin')
 
         Route::get('/users', [UserController::class, 'index'])->name('admin.users');
         Route::post('/users', [UserController::class, 'store'])->name('admin.users.store');
+        Route::put('/users/{user}/role', [UserController::class, 'updateRole'])->name('admin.users.role');
         Route::post('/users/{user}/toggle', [UserController::class, 'toggleActive'])->name('admin.users.toggle');
         Route::post('/users/{user}/reset', [UserController::class, 'resetPassword'])->name('admin.users.reset');
 
