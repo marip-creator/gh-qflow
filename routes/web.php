@@ -94,6 +94,7 @@ Route::prefix('admin')
 
         Route::get('/users', [UserController::class, 'index'])->name('admin.users');
         Route::post('/users', [UserController::class, 'store'])->name('admin.users.store');
+        Route::put('/users/{user}/role', [UserController::class, 'updateRole'])->name('admin.users.role');
         Route::post('/users/{user}/toggle', [UserController::class, 'toggleActive'])->name('admin.users.toggle');
         Route::post('/users/{user}/reset', [UserController::class, 'resetPassword'])->name('admin.users.reset');
 
@@ -121,6 +122,9 @@ Route::middleware('auth')->group(function () {
     Route::get('/status/{ticket_number}', [TicketController::class, 'show'])->name('tickets.show');
     Route::get('/status/{ticket_number}/state', [TicketController::class, 'state'])->name('tickets.state');
 });
+
+// Public privacy notice is available to both guests and authenticated users.
+Route::view('/privacy', 'privacy')->name('privacy');
 
 // API, public display, and landing page.
 Route::get('/api/now-serving', [NowServingController::class, 'index'])->name('api.now-serving');

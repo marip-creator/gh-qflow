@@ -58,7 +58,7 @@ class DemoUserSeeder extends Seeder
                 'name' => 'System Administrator',
                 'email' => 'admin@qflow.test',
                 'role' => 'admin',
-                'station_id' => $stationIds['Records'],
+                'station_id' => null,
             ],
             [
                 'name' => 'Records Staff',

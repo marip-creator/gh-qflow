@@ -107,6 +107,12 @@
 
     </div>
 
+    <footer class="border-t border-slate-200 bg-white px-4 py-4 text-center text-xs text-slate-500">
+        <span>© {{ date('Y') }} QFlow</span>
+        <span class="mx-2">•</span>
+        <a href="{{ route('privacy') }}" class="font-semibold text-blue-700 hover:underline">Privacy Notice</a>
+    </footer>
+
     @include('components.confirmation-modal')
 
     @if(auth()->check() && in_array(auth()->user()->role, ['student', 'parent', 'alumni', 'teacher']))

@@ -12,33 +12,28 @@
             Manage staff and beneficiary accounts and their access status.
         </p>
     </div>
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const roleSelect = document.getElementById('staff-role');
+            const stationSelect = document.getElementById('staff-station');
+
+            if (!roleSelect || !stationSelect) return;
+
+            const updateStationRequirement = () => {
+                const isStationStaff = ['records', 'accounting', 'cashier'].includes(roleSelect.value);
+                stationSelect.required = isStationStaff;
+                stationSelect.disabled = roleSelect.value === 'admin';
+                if (!isStationStaff) stationSelect.value = '';
+            };
+
+            roleSelect.addEventListener('change', updateStationRequirement);
+            updateStationRequirement();
+        });
+    </script>
+
 @endsection
 
 @section('content')
-
-    {{-- Feedback messages --}}
-    @if (session('success'))
-        <div class="rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">
-            {{ session('success') }}
-        </div>
-    @endif
-
-    @if (session('error'))
-        <div class="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800">
-            {{ session('error') }}
-        </div>
-    @endif
-
-    @if ($errors->any())
-        <div class="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800">
-            <p class="font-semibold mb-1">Please correct the following:</p>
-            <ul class="list-disc pl-5">
-                @foreach ($errors->all() as $error)
-                    <li>{{ $error }}</li>
-                @endforeach
-            </ul>
-        </div>
-    @endif
 
     {{-- Summary cards --}}
     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -253,7 +248,31 @@
                                 {{ $account->created_at?->format('M d, Y') ?? '—' }}
                             </td>
 
-                            <td class="px-5 py-3.5 text-right">
+                            <td class="px-5 py-3.5 text-right whitespace-nowrap">
+                                @if (auth()->id() === $account->id)
+                                    <button
+                                        type="button"
+                                        disabled
+                                        title="You cannot change your own role."
+                                        class="mr-1 rounded-lg bg-slate-100 px-3 py-1.5 text-xs font-semibold text-slate-400 cursor-not-allowed"
+                                    >
+                                        Edit Role
+                                    </button>
+                                @else
+                                    <button
+                                        type="button"
+                                        class="open-edit-role-modal mr-1 rounded-lg bg-blue-50 px-3 py-1.5 text-xs font-semibold text-blue-700 hover:bg-blue-100"
+                                        data-role-url="{{ route('admin.users.role', $account) }}"
+                                        data-user-id="{{ $account->id }}"
+                                        data-user-name="{{ $account->name }}"
+                                        data-user-email="{{ $account->email }}"
+                                        data-current-role="{{ $account->role }}"
+                                        data-current-station="{{ $account->station_id ?? '' }}"
+                                    >
+                                        Edit Role
+                                    </button>
+                                @endif
+
                                 <form
                                     action="{{ route('admin.users.toggle', $account) }}"
                                     method="POST"
@@ -421,7 +440,7 @@
                     <div>
                         <label for="staff-station"
                             class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1">
-                            Assigned Station (Optional)
+                            Assigned Station
                         </label>
 
                         <select
@@ -429,14 +448,15 @@
                             name="station_id"
                             class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm"
                         >
-                            <option value="">No assigned station</option>
+                            <option value="">Select the staff member's station</option>
 
                             @foreach ($stations as $station)
                                 <option
                                     value="{{ $station->id }}"
                                     @selected(old('station_id') == $station->id)
+                                    @disabled(! $station->is_active)
                                 >
-                                    {{ $station->name }}
+                                    {{ $station->name }}{{ $station->is_active ? '' : ' (Inactive)' }}
                                 </option>
                             @endforeach
                         </select>
@@ -495,11 +515,176 @@
                     }
                 });
 
-                @if ($errors->any())
+                @if ($errors->any() && ! old('role_edit_user_id'))
                     setModalOpen(true);
                 @endif
             });
         </script>
     @endif
 
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const roleSelect = document.getElementById('staff-role');
+            const stationSelect = document.getElementById('staff-station');
+
+            if (!roleSelect || !stationSelect) return;
+
+            const updateStationRequirement = () => {
+                const isStationStaff = ['records', 'accounting', 'cashier'].includes(roleSelect.value);
+                stationSelect.required = isStationStaff;
+                stationSelect.disabled = roleSelect.value === 'admin';
+                if (!isStationStaff) stationSelect.value = '';
+            };
+
+            roleSelect.addEventListener('change', updateStationRequirement);
+            updateStationRequirement();
+        });
+    </script>
+
+
+    {{-- Edit Account Role Modal --}}
+    <div
+        id="edit-role-modal"
+        class="fixed inset-0 z-[60] hidden items-center justify-center bg-slate-950/60 p-4"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="edit-role-modal-title"
+    >
+        <div class="w-full max-w-md max-h-[90vh] overflow-y-auto rounded-2xl border border-slate-200 bg-white p-6 shadow-xl">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3 mb-4">
+                <div>
+                    <h2 id="edit-role-modal-title" class="text-lg font-bold text-slate-900">Edit Account Role</h2>
+                    <p id="edit-role-account-label" class="mt-1 text-xs text-slate-500"></p>
+                </div>
+                <button id="close-edit-role-modal" type="button" class="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700" aria-label="Close modal">&times;</button>
+            </div>
+
+            <form id="edit-role-form" method="POST" class="space-y-4">
+                @csrf
+                @method('PUT')
+                <input type="hidden" id="role-edit-user-id" name="role_edit_user_id" value="{{ old('role_edit_user_id') }}">
+
+                <div>
+                    <label for="edit-account-role" class="mb-1 block text-xs font-semibold uppercase tracking-wider text-slate-600">New Role</label>
+                    <select id="edit-account-role" name="role" required class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
+                        <optgroup label="Staff">
+                            <option value="admin">Admin</option>
+                            <option value="records">Records Staff</option>
+                            <option value="accounting">Accounting Staff</option>
+                            <option value="cashier">Cashier Staff</option>
+                        </optgroup>
+                        <optgroup label="End Users">
+                            <option value="student">Student</option>
+                            <option value="parent">Parent</option>
+                            <option value="alumni">Alumni</option>
+                            <option value="teacher">Teacher</option>
+                        </optgroup>
+                    </select>
+                </div>
+
+                <div id="edit-role-station-wrapper" class="hidden">
+                    <label for="edit-role-station" class="mb-1 block text-xs font-semibold uppercase tracking-wider text-slate-600">Assigned Station</label>
+                    <select id="edit-role-station" name="station_id" class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm">
+                        <option value="">Select the staff member's station</option>
+                        @foreach ($stations as $station)
+                            <option value="{{ $station->id }}" data-station-name="{{ $station->name }}" data-station-active="{{ $station->is_active ? '1' : '0' }}" @disabled(! $station->is_active)>
+                                {{ $station->name }}{{ $station->is_active ? '' : ' (Inactive)' }}
+                            </option>
+                        @endforeach
+                    </select>
+                    <p class="mt-1 text-xs text-slate-500">Staff must be assigned to the active station matching their role.</p>
+                </div>
+
+                <p class="rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-800">
+                    Roles cannot be changed while the account has an active ticket. The account's active/inactive status will remain unchanged.
+                </p>
+
+                <div class="flex items-center justify-end gap-2 pt-2">
+                    <button id="cancel-edit-role-modal" type="button" class="rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50">Cancel</button>
+                    <button type="submit" class="rounded-lg bg-blue-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-blue-700">Save Role</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const modal = document.getElementById('edit-role-modal');
+            const form = document.getElementById('edit-role-form');
+            const roleSelect = document.getElementById('edit-account-role');
+            const stationWrapper = document.getElementById('edit-role-station-wrapper');
+            const stationSelect = document.getElementById('edit-role-station');
+            const accountLabel = document.getElementById('edit-role-account-label');
+            const userIdInput = document.getElementById('role-edit-user-id');
+            const stationForRole = { records: 'Records', accounting: 'Accounting', cashier: 'Cashier' };
+
+            if (!modal || !form || !roleSelect || !stationSelect) return;
+
+            const setModalOpen = (open) => {
+                modal.classList.toggle('hidden', !open);
+                modal.classList.toggle('flex', open);
+            };
+
+            const syncStationField = (preserveSelection = true) => {
+                const requiredStation = stationForRole[roleSelect.value] || '';
+                stationWrapper.classList.toggle('hidden', !requiredStation);
+                stationSelect.required = Boolean(requiredStation);
+                stationSelect.disabled = !requiredStation;
+
+                if (!requiredStation) {
+                    stationSelect.value = '';
+                    return;
+                }
+
+                for (const option of stationSelect.options) {
+                    if (!option.value) continue;
+                    const matchesRole = option.dataset.stationName === requiredStation;
+                    option.hidden = !matchesRole;
+                    option.disabled = !matchesRole || option.dataset.stationActive !== '1';
+                }
+
+                if (!preserveSelection || !stationSelect.value) {
+                    stationSelect.value = '';
+                }
+            };
+
+            const openForAccount = (button) => {
+                form.action = button.dataset.roleUrl;
+                roleSelect.value = button.dataset.currentRole;
+                stationSelect.value = button.dataset.currentStation || '';
+                userIdInput.value = button.dataset.userId;
+                accountLabel.textContent = `${button.dataset.userName} · ${button.dataset.userEmail}`;
+                syncStationField(true);
+                setModalOpen(true);
+            };
+
+            document.querySelectorAll('.open-edit-role-modal').forEach((button) => {
+                button.addEventListener('click', () => openForAccount(button));
+            });
+
+            roleSelect.addEventListener('change', () => syncStationField(false));
+            document.getElementById('close-edit-role-modal')?.addEventListener('click', () => setModalOpen(false));
+            document.getElementById('cancel-edit-role-modal')?.addEventListener('click', () => setModalOpen(false));
+            modal.addEventListener('click', (event) => {
+                if (event.target === modal) setModalOpen(false);
+            });
+            document.addEventListener('keydown', (event) => {
+                if (event.key === 'Escape') setModalOpen(false);
+            });
+
+            // Re-open the edit modal after a server-side validation error.
+            const previousUserId = userIdInput.value;
+            if (previousUserId) {
+                const previousButton = document.querySelector(`.open-edit-role-modal[data-user-id="${CSS.escape(previousUserId)}"]`);
+                if (previousButton) {
+                    openForAccount(previousButton);
+                    roleSelect.value = @json(old('role', '')) || roleSelect.value;
+                    stationSelect.value = @json(old('station_id', '')) || '';
+                    syncStationField(true);
+                }
+            }
+        });
+    </script>
+
 @endsection
+
